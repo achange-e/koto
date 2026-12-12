@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f0e6">
+  <meta name="description" content="中国語母語話者のための日本語学習システム KOTO 4.1.0。漢字転移、音声設計、生成AIとの協働をめぐるデザイン研究。">
+  <title>KOTO 4.1.0 — 日本語学習システムのデザイン研究</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="print.css" media="print">
+  <script>
+    // 部署时可填写完整的 https 地址。留空时使用相邻的 KOTO 目录，并保留 KeigoLab 介绍卡。
+    window.KOTO_LINKS = { study: 'https://achange-e.github.io/koto/app/', keigo: 'https://achange-e.github.io/keigolab/' };
+    try {
+      if (localStorage.getItem('koto-portfolio-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+  </script>
+  <script defer src="landscape.js"></script>
+  <script defer src="copy.js"></script>
+  <script defer src="showcase.js"></script>
+</head>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="open" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4a9 9 0 1 0 10.8 10.8Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2m0-16-2 2M6 18l-2 2"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z" fill="currentColor" stroke-width="1"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12M16 6v12"/></symbol>
+    <symbol id="book" viewBox="0 0 32 32"><path d="M16 8C12 5 7 5 2 5v20q8-.5 14 3 6-3.5 14-3V5c-5 0-10 0-14 3Zm0 0v20M6 10q4 0 7 1.8M6 14q4 0 7 1.8M19 12q3-2 7-2M19 16q3-2 7-2"/></symbol>
+    <symbol id="wave" viewBox="0 0 32 32"><path d="M2 14v4m4-8v12m4-17v22m4-17v12m4-18v24m4-20v16m4-13v10m4-7v4"/></symbol>
+    <symbol id="pen" viewBox="0 0 32 32"><path d="M25 3 9 19l-3 7 7-3 16-16Zm-3 3 4 4M10 19l3 3M4 29h22M4 25l3 3"/></symbol>
+    <symbol id="exam" viewBox="0 0 32 32"><path d="M6 3h14l6 6v20H6ZM20 3v7h6M10 10h5m-5 5h11M10 21l3 3 6-6"/></symbol>
+    <symbol id="pages" viewBox="0 0 32 32"><path d="M5 6a3 3 0 0 1 3-3h18v22H8a3 3 0 0 0-3 2.5ZM5 27a2 2 0 0 0 2 2h19M10 4v20m6-20v12l3-3 3 3V4"/></symbol>
+    <symbol id="printer" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 18H2V8h20v10h-4M6 14h12v8H6zm12-3h1"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="14" rx="4"/><path d="M5 12a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m3 12 6 6L21 6"/></symbol>
+    <symbol id="redo" viewBox="0 0 24 24"><path d="M4 5v6h6m-6-.5a8 8 0 1 1 1.5 7"/></symbol>
+    <symbol id="inspect" viewBox="0 0 32 32"><circle cx="14" cy="14" r="10"/><path d="m21 21 8 8M9 14l4 4 6-7"/></symbol>
+    <symbol id="layers" viewBox="0 0 32 32"><path d="m2 10 14-7 14 7-14 7ZM3 16l13 7 13-7M3 22l13 7 13-7"/></symbol>
+  </svg>
+  <div id="screen">
+    <header class="masthead">
+      <div class="wrap head-inner">
+        <a href="#top" class="brand"><img src="mark.svg" width="34" height="34" alt="">KOTO</a>
+        <nav id="nav"></nav>
+        <div class="settings">
+          <div class="langs" role="group" aria-label="Language">
+            <button type="button" lang="ja" data-lang="ja">日本語</button>
+            <button type="button" lang="en" data-lang="en" aria-label="English">EN</button>
+            <button type="button" lang="zh-Hans" data-lang="zh">中文</button>
+          </div>
+          <button id="theme" class="icon-button"></button>
+          <button id="nav-toggle" class="icon-button" aria-controls="nav" aria-expanded="false"></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="overview">
+        <div class="hero">
+          <div class="art" aria-hidden="true">
+            <canvas id="printscape" width="1640" height="1040"></canvas>
+            <div class="inscription" lang="ja"><span>ことばの風景</span><b>音</b></div>
+          </div>
+          <div class="wrap hero-inner">
+            <div id="intro"></div>
+          </div>
+        </div>
+        <div class="wrap"><dl id="scale" class="scale"></dl></div>
+      </section>
+      <div class="wrap content">
+        <section id="demo" class="chapter"></section>
+        <section id="production" class="chapter"></section>
+        <section id="sound" class="chapter"></section>
+        <section id="history" class="chapter"></section>
+        <section id="research" class="chapter"></section>
+        <section id="works" class="chapter"></section>
+      </div>
+    </main>
+    <footer class="wrap" id="footer"></footer>
+    <div id="notice" role="status"></div>
+    <noscript>KOTO 4.1.0 — JavaScript を有効にしてください。<a href="../koto/index.html">書房を開く</a></noscript>
+  </div>
+  <article id="brief"></article>
+</body>
+</html>

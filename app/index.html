@@ -1,0 +1,93 @@
+﻿<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F0E6">
+  <title>KOTO 4.1.0 · こと和紙書房</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23C84B31'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='34' font-family='serif' fill='white'%3Eこ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./opus-polish.css">
+  <link rel="stylesheet" href="./v4-experience.css">
+</head>
+<body data-theme="light" data-furigana="always">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <div class="brand-lockup">
+        <div class="hanko brand-mark">こと</div>
+        <div><strong>KOTO 4.1.0</strong><span>こと · 和紙書房</span></div>
+      </div>
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="today"><span>今</span><b>今日</b><small>10分钟修业</small></button>
+        <button class="nav-item" data-view="kana"><span>音</span><b>五十音</b><small>无限刷·闯关</small></button>
+        <button class="nav-item" data-view="vocab"><span>語</span><b>背单词</b><small>精编·7295词</small></button>
+        <button class="nav-item" data-view="grammar"><span>文</span><b>语法考场</b><small>N5–N1·模考</small></button>
+        <button class="nav-item" data-view="studio"><span>書</span><b>書房</b><small>段位·道具·偏好</small></button>
+      </nav>
+      <div class="side-controls">
+        <button class="icon-button" id="themeToggle" aria-label="切换主题">☼</button>
+        <label class="switch-line"><span>自由跳级</span><input id="freeJumpSide" type="checkbox"><i></i></label>
+      </div>
+      <div class="sidebar-note">
+        <span>今日小笺</span>
+        <p id="sideRankNote">每天 10 分钟，稳步直通 N2 与 N1。</p>
+      </div>
+    </aside>
+
+    <main class="main-shell">
+      <header class="topbar">
+        <div class="mobile-brand"><div class="hanko brand-mark">こと</div><strong>KOTO 4.1.0</strong></div>
+        <div class="welcome">
+          <div class="eyebrow" id="todayDate"></div>
+          <h1 id="greeting">こんにちは</h1>
+          <p id="headerSub">每天只专注一件事，把日语练成本能。</p>
+        </div>
+        <div class="top-actions">
+          <button class="icon-button mobile-theme" id="themeToggleMobile" aria-label="切换主题">☼</button>
+          <span class="streak-pill">朱印 <strong id="streakCount">0</strong> 天</span>
+        </div>
+      </header>
+      <div class="content-wrap">
+        <section class="view active" id="today-view"><div id="todayMount"></div></section>
+        <section class="view" id="kana-view"><div id="kanaMount"></div></section>
+        <section class="view" id="vocab-view"><div id="vocabMount"></div></section>
+        <section class="view" id="grammar-view"><div id="grammarMount"></div></section>
+        <section class="view" id="studio-view"><div id="studioMount"></div></section>
+      </div>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="移动端导航">
+    <button class="active" data-view="today"><span>今</span><b>今日</b></button>
+    <button data-view="kana"><span>音</span><b>五十音</b></button>
+    <button data-view="vocab"><span>語</span><b>背单词</b></button>
+    <button data-view="grammar"><span>文</span><b>语法考场</b></button>
+    <button data-view="studio"><span>書</span><b>書房</b></button>
+  </nav>
+
+  <div class="lesson-screen" id="lessonScreen" aria-hidden="true">
+    <div class="lesson-header">
+      <button class="icon-button" id="closeLesson" aria-label="关闭课堂">×</button>
+      <div><span class="eyebrow" id="lessonUnit"></span><strong id="lessonTitle" tabindex="-1"></strong></div>
+      <button class="text-button" id="skipLesson">返回书房</button>
+      <div class="lesson-progress"><i id="lessonProgress"></i></div>
+    </div>
+    <div class="lesson-content" id="lessonContent"></div>
+  </div>
+
+  <dialog class="vocab-block-setup" id="vocabBlockSetup" aria-labelledby="vocabBlockSetupTitle"></dialog>
+  <div class="onboarding-overlay" id="onboardingOverlay" aria-hidden="true"></div>
+  <div class="celebrate-overlay" id="celebrateOverlay" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data/audio_manifest.js"></script>
+  <script src="./data/kana_course.js"></script>
+  <script src="./data/vocab_books.js"></script>
+  <script src="./data/vocab_openjlpt.js"></script>
+  <script src="./data/grammar_course.js"></script>
+  <script src="./data/tools_data.js"></script>
+  <script src="./data/jlpt_exams.js"></script>
+  <script src="./data/reading_materials.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

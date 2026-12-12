@@ -1,0 +1,38 @@
+@page { size:A4 portrait; margin:13mm 14mm }
+@media print {
+  :root,:root[data-theme] {
+    color-scheme:light; --paper:white; --ink:#161b19; --muted:#3b4540; --accent:#9e321c; --line:#b9bbb4; --rule:#626661;
+  }
+  html,body { scroll-padding:0; background:white; font-size:10pt; line-height:1.56; color:var(--ink) }
+  #screen { display:none }
+  #brief { display:block!important; border-top:1.1pt solid var(--ink); padding-top:3mm }
+  #brief header img { float:right; margin:1mm 1mm 0 3mm; transform:rotate(-4deg) }
+  #brief .eyebrow { font-size:8pt; letter-spacing:.15em; margin-bottom:2mm }
+  #brief h1 { display:inline-block; font-size:36pt; margin:0 5mm 1mm 0; letter-spacing:-.04em }
+  #brief h1 small { color:var(--accent); font:500 11pt var(--mono); letter-spacing:0 }
+  #brief h2 { margin:3mm 0 1.6mm; font-size:14pt; line-height:1.35 }
+  #brief header h2 { display:inline; margin:0; font-size:15pt }
+  #brief header p+p { font-size:9pt; color:var(--muted) }
+  #brief .scale { display:grid; grid-template-columns:repeat(5,1fr); margin:3.5mm 0 0; padding:2mm 0 }
+  #brief .metric { grid-column:auto; margin:0; padding:0 1.5mm; gap:1mm }
+  #brief .metric+.metric { border-left:1px solid var(--line) }
+  #brief .metric dd { gap:1mm }
+  #brief .metric dt,#brief .metric small { font-size:8pt; line-height:1.45; letter-spacing:0 }
+  #brief .metric span { font-size:20pt }
+  #brief .icon { display:none }
+  .brief-decisions>div,#brief .rq { display:grid; align-items:baseline; padding:1.55mm 0; grid-template-columns:40mm 1fr; gap:2mm; border-bottom:1px solid var(--line) }
+  .brief-decisions,.questions { border-top:1px solid var(--line) }
+  .brief-decisions dt,#brief .rq span { color:var(--accent); font:600 9.5pt/1.45 var(--sans) }
+  #brief .rq { grid-template-columns:10mm 36mm 1fr }
+  #brief .rq p { grid-column:auto }
+  #brief h3 { font:600 10pt/1.5 var(--sans); letter-spacing:0 }
+  #brief .boundaries { display:grid; grid-template-columns:1fr 1fr; gap:6mm; margin-top:4mm }
+  #brief .boundaries>div { padding:2.5mm 0 0; background:none; border-top:1pt solid var(--ink) }
+  #brief .boundaries p { margin-top:1mm; font-size:9pt; line-height:1.5 }
+  #brief footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1mm 2mm; padding-top:2mm; border-top:1px solid var(--rule); margin-top:4mm; font-size:8pt }
+  #brief footer p { font-size:8pt; line-height:1.5; text-align:left }
+  #brief footer a { color:var(--accent); max-width:100% }
+  html[lang=en] #brief { font-size:9.5pt; line-height:1.42 }
+  html[lang=en] #brief .boundaries p { line-height:1.38 }
+  html[lang=en] #brief .rq h3 { font-size:9pt }
+}
