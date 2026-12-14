@@ -79,11 +79,11 @@ html[lang=en] #intro { max-width:52% }
 .hero-actions .primary { gap:25px; min-width:190px }
 .hero-actions .btn+.btn { min-width:155px }
 .hero-downloads { display:flex; flex-wrap:wrap; align-items:stretch; gap:12px; margin-top:14px }
-.dl-btn { display:inline-flex; align-items:center; gap:10px; padding:7px 14px; min-height:46px; border:1px solid var(--line); border-radius:4px; background:var(--surface); line-height:1.25 }
+.dl-btn { display:inline-flex; align-items:center; gap:10px; padding:7px 14px; min-height:46px; min-width:0; max-width:100%; border:1px solid var(--line); border-radius:4px; background:var(--surface); line-height:1.25 }
 .dl-btn:hover { color:var(--accent); border-color:currentColor; background:var(--paper) }
-.dl-btn span { display:flex; flex-direction:column; gap:1px }
-.dl-btn b { font-size:13.5px; font-weight:600; letter-spacing:.02em }
-.dl-btn small { font:500 11.5px/1.2 var(--mono); color:var(--muted) }
+.dl-btn span { display:flex; flex-direction:column; gap:1px; min-width:0 }
+.dl-btn b { font-size:13.5px; font-weight:600; letter-spacing:.02em; white-space:nowrap }
+.dl-btn small { font:500 11.5px/1.2 var(--mono); color:var(--muted); white-space:nowrap }
 .dl-btn .dl-arrow { width:.95em; height:.95em; margin-left:4px; color:var(--muted) }
 .dl-btn:hover .dl-arrow { color:var(--accent) }
 .inscription { position:absolute; top:5%; right:10%; writing-mode:vertical-rl; font:600 clamp(11px,1vw,15px)/1.2 var(--serif-ja); letter-spacing:.15em; display:flex; align-items:center; gap:8px }
@@ -356,12 +356,13 @@ details p { margin-top:12px; font-size:15px }
   html[lang=en] .headline { font-size:34px }
   .intro-text,html[lang=en] .intro-text { margin-top:14px; font-size:15px; max-width:100% }
   .author,html[lang=en] .author { max-width:100%; margin-top:12px; gap:0 6px; line-height:1.9 }
-  .hero-actions { margin-top:19px; max-width:390px }
+  .hero-actions { margin-top:19px; max-width:390px; flex-wrap:wrap }
   .hero-actions .btn { min-height:46px; min-width:auto; font-size:14px; flex:1 1 auto; padding:0 8px; gap:8px }
-  .hero-downloads { margin-top:10px; gap:8px; max-width:390px }
-  .dl-btn { flex:1 1 160px; padding:7px 11px; min-height:44px; gap:8px }
-  .dl-btn b { font-size:13px }
-  .dl-btn .dl-arrow { margin-left:auto }
+  .hero-downloads { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:10px; gap:8px; max-width:390px }
+  .dl-btn { width:100%; padding:7px 10px; min-height:44px; gap:7px }
+  .dl-btn b { font-size:12.5px }
+  .dl-btn small { font-size:10.5px }
+  .dl-btn .dl-arrow { margin-left:auto; width:.85em; height:.85em }
   .scale { grid-template-columns:repeat(6,1fr); gap:0; padding:20px 0 }
   .metric { grid-column:span 2; gap:5px; padding:0 6px }
   .metric:nth-child(-n+2) { grid-column:span 3 }
@@ -446,6 +447,7 @@ details p { margin-top:12px; font-size:15px }
   .brand { font-size:18px; gap:6px }
   .brand img { width:25px; height:25px }
   .hero-actions .btn { font-size:13px; gap:4px; padding-inline:4px }
+  .hero-downloads { grid-template-columns:1fr }
   .audit>div { grid-template-columns:55px 1fr auto }
   .audit strong { font-size:23px }
   .audit strong span { font-size:16px }
