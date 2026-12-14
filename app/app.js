@@ -4558,6 +4558,9 @@
   function endShadowCapture(session, message = '') {
     if (session !== shadowCapture) return;
     shadowCapture = null;
+    if (session.androidId && !session.stopping) {
+      try { window.AndroidRecorder?.cancel?.(session.androidId); } catch (_) {}
+    }
     const rec = session.recorder;
     if (rec) {
       rec.ondataavailable = rec.onerror = rec.onstop = null;
@@ -4569,6 +4572,14 @@
 
   function stopShadowRecording(session) {
     if (session !== shadowCapture || session.stopping) return;
+    if (session.androidId) {
+      if (session.waitingPermission) { endShadowCapture(session); return; }
+      session.stopping = true;
+      releaseShadowInput(session);
+      try { window.AndroidRecorder.stop(session.androidId); }
+      catch (_) { endShadowCapture(session, '录音未完成，请重试。'); }
+      return;
+    }
     if (!session.recorder) { endShadowCapture(session); return; }
     session.stopping = true;
     try {
@@ -4577,6 +4588,73 @@
       releaseShadowInput(session);
     } catch (_) { endShadowCapture(session, '录音未完成，请重试。'); }
   }
+
+  function base64ToAudioBlobUrl(b64, mimeType = 'audio/mp4') {
+    const binary = atob(b64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+  }
+
+  function startAndroidShadowMeter(session) {
+    const timer = session.bar.querySelector('.shadow-time');
+    const meter = session.bar.querySelector('.shadow-level i');
+    const start = performance.now();
+    let smooth = 0;
+    const tick = () => {
+      if (session !== shadowCapture || session.stopping) return;
+      const seconds = Math.min(30, Math.floor((performance.now() - start) / 1000));
+      const time = '00:' + String(seconds).padStart(2, '0');
+      if (timer && timer.textContent !== time) timer.textContent = time;
+      if (meter) {
+        let raw = 0;
+        try { raw = Number(window.AndroidRecorder?.getLevel?.()) || 0; } catch (_) {}
+        smooth = Math.max(raw, smooth * 0.82);
+        meter.style.transform = `scaleX(${Math.min(1, Math.max(0.03, smooth))})`;
+      }
+      session.frame = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  window.__kotoAndroidRecCallback = function (event, reqId, payload) {
+    const session = shadowCapture;
+    if (!session || session.androidId !== reqId) return;
+    if (event === 'started') {
+      session.waitingPermission = false;
+      session.limit = setTimeout(() => stopShadowRecording(session), 30000);
+      showShadowControls(session.bar, 'recording');
+      startAndroidShadowMeter(session);
+      return;
+    }
+    if (event === 'saved') {
+      if (!payload) { endShadowCapture(session, '没有录到声音，请再试一次。'); return; }
+      try {
+        const url = base64ToAudioBlobUrl(payload, 'audio/mp4');
+        if (!session.bar.isConnected) {
+          URL.revokeObjectURL(url);
+          endShadowCapture(session);
+          return;
+        }
+        clearShadowClip(session.bar);
+        shadowClips.set(session.bar, url);
+        endShadowCapture(session);
+      } catch (_) {
+        endShadowCapture(session, '无法生成录音，请重试。');
+      }
+      return;
+    }
+    if (event === 'denied') {
+      endShadowCapture(session, '麦克风未授权，请在手机系统设置中允许 KOTO 使用麦克风。仍可正常使用原声慢读。');
+      return;
+    }
+    if (event === 'empty') {
+      endShadowCapture(session, '录音时间过短或未录到声音，请再试一次。');
+      return;
+    }
+    endShadowCapture(session, '暂时无法使用麦克风，请检查录音权限后重试。仍可正常使用原声慢读。');
+  };
 
   function startShadowMeter(session) {
     const timer = session.bar.querySelector('.shadow-time');
@@ -4627,6 +4705,14 @@
     }
     const session = shadowCapture = { bar };
     try {
+      if (typeof window.AndroidRecorder?.start === 'function') {
+        const reqId = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        session.androidId = reqId;
+        session.waitingPermission = true;
+        showShadowControls(bar, 'waiting');
+        window.AndroidRecorder.start(reqId);
+        return;
+      }
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
         endShadowCapture(session, '当前环境不支持录音，请使用安全连接或桌面版。仍可正常使用原声慢读。');
         return;
@@ -4715,7 +4801,7 @@
 
   window.addEventListener('pagehide', leaveAudioPage);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && shadowCapture) stopShadowRecording(shadowCapture);
+    if (document.hidden && shadowCapture && !shadowCapture.waitingPermission) stopShadowRecording(shadowCapture);
   });
 
   // ---- Opus 5.5 · 和风触感音效引擎（Web Audio API 零外部文件） ----
