@@ -26,6 +26,8 @@ const safeURL = value => {
 };
 const studyURL = safeURL(window.KOTO_LINKS.study) || '../koto/index.html';
 const keigoURL = safeURL(window.KOTO_LINKS.keigo);
+const winURL = safeURL(window.KOTO_LINKS.win);
+const apkURL = safeURL(window.KOTO_LINKS.apk);
 const readSetting = (key) => { try {return localStorage.getItem('koto-portfolio-'+key)} catch {return null} };
 const saveSetting = (key,v) => {try {localStorage.setItem('koto-portfolio-'+key,v)} catch {}};
 let lang = languages.includes(readSetting('lang')) ? readSetting('lang') : 'ja';
@@ -57,7 +59,11 @@ function heading() {
     <p class="headline">${t.headline}</p><p class="intro-text">${t.intro}</p>
     <div class="author"><span>${t.author}</span><em>×</em><span>${t.ai}</span><em>×</em><span>${t.study}</span></div>
     <div class="hero-actions"><a class="btn primary" data-study href="../koto/index.html">${t.open}${icon('open')}</a>
-    <a class="btn" href="#demo">${icon('play')}${t.try}</a></div>`);
+    <a class="btn" href="#demo">${icon('play')}${t.try}</a></div>
+    ${(winURL || apkURL) ? `<div class="hero-downloads" role="group" aria-label="${t.downloadsLabel}">
+      ${winURL ? `<a class="dl-btn" data-win href="${winURL}" download="KOTO-4.1.0.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${apkURL ? `<a class="dl-btn" data-apk href="${apkURL}" download="KOTO-4.1.0.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+    </div>` : ''}`);
   fill('scale',stats());
   menu(false);
   appearance();
@@ -258,7 +264,11 @@ function research() {
     </div><details class="scope"><summary>${t.scope}</summary><p>${t.scopeNote}</p></details>`);
   fill('works',section(5)+`<div class="works"><article>
     <div class="eyebrow">${t.main}</div><h3>KOTO <small>4.1.0</small></h3><p>${t.project}</p>
-    <a href="../koto/index.html" class="inline-link" data-study>${t.open}${icon('open')}</a>
+    <div class="work-links">
+      <a href="../koto/index.html" class="inline-link" data-study>${t.open}${icon('open')}</a>
+      ${winURL ? `<a href="${winURL}" class="inline-link" data-win download="KOTO-4.1.0.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
+      ${apkURL ? `<a href="${apkURL}" class="inline-link" data-apk download="KOTO-4.1.0.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
+    </div>
     </article><article>
     <div class="eyebrow">${t.sister}</div><h3>KeigoLab <small>${t.keigo}</small></h3><p>${t.keigoDesc}</p>
     ${keigoURL?`<a id="keigo" class="inline-link">${t.visit}${icon('open')}</a>`:''}
@@ -269,6 +279,12 @@ function research() {
   document.querySelectorAll('[data-study]').forEach(a=>{
     a.setAttribute('href',studyURL);
     a.setAttribute('aria-label','KOTO 4.1.0 · '+t.open);
+  });
+  document.querySelectorAll('[data-win]').forEach(a=>{
+    a.setAttribute('aria-label','KOTO 4.1.0 · '+t.dlWin+' ('+t.dlWinMeta+')');
+  });
+  document.querySelectorAll('[data-apk]').forEach(a=>{
+    a.setAttribute('aria-label','KOTO 4.1.0 · '+t.dlApk+' ('+t.dlApkMeta+')');
   });
   fill('footer',`<div><strong>KOTO</strong> &nbsp; / &nbsp; 4.1.0</div>${attribution()}<a href="#top" class="inline-link">${t.back}${icon('down')}</a>`);
 }

@@ -78,6 +78,14 @@ html[lang=en] #intro { max-width:52% }
 .btn.primary:hover { background:var(--ink); border-color:var(--ink); color:var(--paper) }
 .hero-actions .primary { gap:25px; min-width:190px }
 .hero-actions .btn+.btn { min-width:155px }
+.hero-downloads { display:flex; flex-wrap:wrap; align-items:stretch; gap:12px; margin-top:14px }
+.dl-btn { display:inline-flex; align-items:center; gap:10px; padding:7px 14px; min-height:46px; border:1px solid var(--line); border-radius:4px; background:var(--surface); line-height:1.25 }
+.dl-btn:hover { color:var(--accent); border-color:currentColor; background:var(--paper) }
+.dl-btn span { display:flex; flex-direction:column; gap:1px }
+.dl-btn b { font-size:13.5px; font-weight:600; letter-spacing:.02em }
+.dl-btn small { font:500 11.5px/1.2 var(--mono); color:var(--muted) }
+.dl-btn .dl-arrow { width:.95em; height:.95em; margin-left:4px; color:var(--muted) }
+.dl-btn:hover .dl-arrow { color:var(--accent) }
 .inscription { position:absolute; top:5%; right:10%; writing-mode:vertical-rl; font:600 clamp(11px,1vw,15px)/1.2 var(--serif-ja); letter-spacing:.15em; display:flex; align-items:center; gap:8px }
 .inscription span { padding-block:4px }
 .seal { line-height:1.28 }
@@ -236,6 +244,8 @@ details p { margin-top:12px; font-size:15px }
 .works h3,html[lang=en] .works h3 { font:normal 42px/1.35 var(--roman); letter-spacing:0; margin:12px 0 }
 .works h3 small { font:500 16px var(--sans); color:var(--muted) }
 .works .inline-link { margin-top:14px }
+.work-links { display:flex; flex-wrap:wrap; align-items:center; gap:4px 20px; margin-top:14px }
+.work-links .inline-link { margin-top:0 }
 .scope { margin-top:26px }
 .print-action { margin-top:44px; display:flex; justify-content:center; gap:14px; flex-wrap:wrap }
 #footer { display:flex; align-items:center; justify-content:space-between; gap:28px; padding-block:34px }
@@ -348,6 +358,10 @@ details p { margin-top:12px; font-size:15px }
   .author,html[lang=en] .author { max-width:100%; margin-top:12px; gap:0 6px; line-height:1.9 }
   .hero-actions { margin-top:19px; max-width:390px }
   .hero-actions .btn { min-height:46px; min-width:auto; font-size:14px; flex:1 1 auto; padding:0 8px; gap:8px }
+  .hero-downloads { margin-top:10px; gap:8px; max-width:390px }
+  .dl-btn { flex:1 1 160px; padding:7px 11px; min-height:44px; gap:8px }
+  .dl-btn b { font-size:13px }
+  .dl-btn .dl-arrow { margin-left:auto }
   .scale { grid-template-columns:repeat(6,1fr); gap:0; padding:20px 0 }
   .metric { grid-column:span 2; gap:5px; padding:0 6px }
   .metric:nth-child(-n+2) { grid-column:span 3 }

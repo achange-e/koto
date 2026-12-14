@@ -11,7 +11,12 @@
   <link rel="stylesheet" href="print.css" media="print">
   <script>
     // 部署时可填写完整的 https 地址。留空时使用相邻的 KOTO 目录，并保留 KeigoLab 介绍卡。
-    window.KOTO_LINKS = { study: 'https://achange-e.github.io/koto/app/', keigo: 'https://achange-e.github.io/keigolab/' };
+    window.KOTO_LINKS = {
+      study: 'https://achange-e.github.io/koto/app/',
+      keigo: 'https://achange-e.github.io/keigolab/',
+      win: 'https://github.com/achange-e/koto/releases/download/v4.1.0/KOTO-4.1.0.exe',
+      apk: 'https://github.com/achange-e/koto/releases/download/v4.1.0/KOTO-4.1.0.apk'
+    };
     try {
       if (localStorage.getItem('koto-portfolio-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
     } catch {}
@@ -43,6 +48,8 @@
     <symbol id="redo" viewBox="0 0 24 24"><path d="M4 5v6h6m-6-.5a8 8 0 1 1 1.5 7"/></symbol>
     <symbol id="inspect" viewBox="0 0 32 32"><circle cx="14" cy="14" r="10"/><path d="m21 21 8 8M9 14l4 4 6-7"/></symbol>
     <symbol id="layers" viewBox="0 0 32 32"><path d="m2 10 14-7 14 7-14 7ZM3 16l13 7 13-7M3 22l13 7 13-7"/></symbol>
+    <symbol id="desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10.5 18h3"/></symbol>
   </svg>
   <div id="screen">
     <header class="masthead">
