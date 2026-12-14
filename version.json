@@ -1,0 +1,20 @@
+{
+  "version": "4.1.0",
+  "build": 412,
+  "released": "2026-12-14",
+  "notes": "补齐安卓麦克风权限与原生跟读录音适配，新增手机版与电脑版联网检查更新提醒。",
+  "android": {
+    "version": "4.1.0",
+    "build": 412,
+    "size": "26.2 MB",
+    "url": "https://github.com/achange-e/koto/releases/download/v4.1.0/KOTO-4.1.0.apk",
+    "page": "https://achange-e.github.io/koto/"
+  },
+  "windows": {
+    "version": "4.1.0",
+    "build": 412,
+    "size": "27.0 MB",
+    "url": "https://github.com/achange-e/koto/releases/download/v4.1.0/KOTO-4.1.0.exe",
+    "page": "https://achange-e.github.io/koto/"
+  }
+}

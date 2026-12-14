@@ -2289,6 +2289,13 @@
               <span>语音引擎状态</span>
               <span class="voice-pill ${Object.keys(AUDIO_MAP).length ? 'ready' : ''}"><span class="voice-dot ${Object.keys(AUDIO_MAP).length ? 'ready' : ''}"></span>${Object.keys(AUDIO_MAP).length ? `离线微软七海 · ${DATA.audioManifest?.count || Object.keys(AUDIO_MAP).length} 音就绪` : '系统 / 浏览器 TTS'}</span>
             </div>
+            <div class="setting">
+              <span>客户端版本与更新</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="meta-chip">v${APP_VERSION} · build ${getLocalAppBuild()}</span>
+                <button class="button" data-check-update>检查更新</button>
+              </div>
+            </div>
           </div>
           <div class="card-actions" style="margin-top:18px">
             <button class="button" data-replay-onboard>重看入室引导</button>
@@ -5886,11 +5893,137 @@
     } catch (_) { desktopProgressPending = false; }
   }
 
+  // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
+  const APP_VERSION = '4.1.0';
+  const APP_BUILD = 412;
+  const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
+  const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
+  let updateChecking = false;
+
+  function detectClientPlatform() {
+    if (window.AndroidShell || window.AndroidRecorder || window.AndroidTTS) return 'android';
+    if (window.chrome && window.chrome.webview) return 'windows';
+    return 'web';
+  }
+
+  function getLocalAppBuild() {
+    try {
+      const code = Number(window.AndroidShell?.getVersionCode?.());
+      if (Number.isFinite(code) && code > 0) return code;
+    } catch (_) {}
+    return APP_BUILD;
+  }
+
+  function openExternalUrl(url) {
+    const clean = String(url || '').trim();
+    if (!/^https?:\/\//i.test(clean)) return;
+    try {
+      if (typeof window.AndroidShell?.openExternal === 'function') {
+        window.AndroidShell.openExternal(clean);
+        return;
+      }
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage('OPEN_URL:' + clean);
+        return;
+      }
+      window.open(clean, '_blank', 'noopener,noreferrer');
+    } catch (_) {
+      try { window.open(clean, '_blank', 'noopener,noreferrer'); } catch (__) {}
+    }
+  }
+
+  function removeUpdateBanner() {
+    const old = $('#kotoUpdateBanner');
+    if (old) old.remove();
+  }
+
+  function renderUpdateBanner(info) {
+    const wrap = $('.content-wrap');
+    if (!wrap || !info) return;
+    removeUpdateBanner();
+    const banner = document.createElement('aside');
+    banner.id = 'kotoUpdateBanner';
+    banner.className = 'update-banner';
+    banner.setAttribute('role', 'status');
+    banner.innerHTML =
+      '<div class="update-banner-main">' +
+        '<div class="update-banner-head">' +
+          '<span class="update-banner-tag">新版本</span>' +
+          '<strong>KOTO v' + esc(info.version) + ' 已发布' + (info.size ? ' · ' + esc(info.size) : '') + '</strong>' +
+        '</div>' +
+        (info.notes ? '<p class="update-banner-note">' + esc(info.notes) + '</p>' : '') +
+      '</div>' +
+      '<div class="update-banner-actions">' +
+        (info.url ? '<button type="button" class="button primary" data-update-download>下载新版</button>' : '') +
+        (info.page ? '<button type="button" class="button" data-update-page>打开下载页</button>' : '') +
+        '<button type="button" class="text-button update-banner-dismiss" data-update-dismiss>暂不提醒</button>' +
+      '</div>';
+    banner.querySelector('[data-update-download]')?.addEventListener('click', () => openExternalUrl(info.url));
+    banner.querySelector('[data-update-page]')?.addEventListener('click', () => openExternalUrl(info.page));
+    banner.querySelector('[data-update-dismiss]')?.addEventListener('click', () => {
+      try { localStorage.setItem(UPDATE_DISMISS_KEY, String(info.build)); } catch (_) {}
+      removeUpdateBanner();
+    });
+    wrap.prepend(banner);
+  }
+
+  async function checkAppUpdate(manual = false) {
+    if (updateChecking) return;
+    const platform = detectClientPlatform();
+    if (!manual && platform === 'web') return;
+    updateChecking = true;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+    try {
+      const res = await fetch(UPDATE_MANIFEST_URL + '?t=' + Date.now(), {
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const manifest = await res.json();
+      const target = (platform === 'android' ? manifest.android : platform === 'windows' ? manifest.windows : null) || manifest;
+      const remoteBuild = Number(target.build || manifest.build) || 0;
+      const remoteVersion = String(target.version || manifest.version || APP_VERSION);
+      const localBuild = getLocalAppBuild();
+      if (remoteBuild > localBuild) {
+        let dismissed = 0;
+        try { dismissed = Number(localStorage.getItem(UPDATE_DISMISS_KEY)) || 0; } catch (_) {}
+        if (manual || dismissed < remoteBuild) {
+          renderUpdateBanner({
+            version: remoteVersion,
+            build: remoteBuild,
+            size: target.size || '',
+            notes: target.notes || manifest.notes || '',
+            url: target.url || manifest.url || 'https://achange-e.github.io/koto/',
+            page: target.page || manifest.page || 'https://achange-e.github.io/koto/'
+          });
+          if (manual) toast('发现新版本 KOTO v' + remoteVersion);
+        }
+      } else if (manual) {
+        removeUpdateBanner();
+        toast('当前已是最新版本 v' + APP_VERSION + ' (build ' + localBuild + ')');
+      }
+    } catch (_) {
+      if (manual) toast('检查更新失败，请确认网络已连接后重试');
+    } finally {
+      if (timer) clearTimeout(timer);
+      updateChecking = false;
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-check-update]');
+    if (btn) checkAppUpdate(true);
+  });
+
+  window.__kotoCheckUpdate = checkAppUpdate;
+
   installSfx();
   initHeader();
   renderAll();
   startOnboardingIfNeeded();
   initDesktopBridge();
+  setTimeout(() => checkAppUpdate(false), 2500);
 })();
 
 
