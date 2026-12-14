@@ -61,8 +61,8 @@ function heading() {
     <div class="hero-actions"><a class="btn primary" data-study href="../koto/index.html">${t.open}${icon('open')}</a>
     <a class="btn" href="#demo">${icon('play')}${t.try}</a></div>
     ${(winURL || apkURL) ? `<div class="hero-downloads" role="group" aria-label="${t.downloadsLabel}">
-      ${winURL ? `<a class="dl-btn" data-win href="${winURL}" download="KOTO-4.1.0.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
-      ${apkURL ? `<a class="dl-btn" data-apk href="${apkURL}" download="KOTO-4.1.0.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${winURL ? `<a class="dl-btn" data-win href="${winURL}" download="KOTO-4.1.1.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${apkURL ? `<a class="dl-btn" data-apk href="${apkURL}" download="KOTO-4.1.1.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
     </div>` : ''}`);
   fill('scale',stats());
   menu(false);
@@ -266,8 +266,8 @@ function research() {
     <div class="eyebrow">${t.main}</div><h3>KOTO <small>4.1.0</small></h3><p>${t.project}</p>
     <div class="work-links">
       <a href="../koto/index.html" class="inline-link" data-study>${t.open}${icon('open')}</a>
-      ${winURL ? `<a href="${winURL}" class="inline-link" data-win download="KOTO-4.1.0.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
-      ${apkURL ? `<a href="${apkURL}" class="inline-link" data-apk download="KOTO-4.1.0.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
+      ${winURL ? `<a href="${winURL}" class="inline-link" data-win download="KOTO-4.1.1.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
+      ${apkURL ? `<a href="${apkURL}" class="inline-link" data-apk download="KOTO-4.1.1.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
     </div>
     </article><article>
     <div class="eyebrow">${t.sister}</div><h3>KeigoLab <small>${t.keigo}</small></h3><p>${t.keigoDesc}</p>

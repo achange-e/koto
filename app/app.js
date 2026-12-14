@@ -1297,7 +1297,7 @@
         ` : ''}
         <div class="card-actions">
           <button class="button" data-speak="${esc(w.kana)}">🔊 朗读</button>
-          ${shadowToolbar(w.kana)}
+          ${shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch })}
           ${w.example ? `<button class="button" data-speak="${esc(w.example.jp)}">🔊 例句</button>` : ''}
           <button class="button ${inSrs ? 'matsu' : ''}" data-add-srs="${esc(w.id)}">${inSrs ? (learned ? '已背 · 在复习' : '已在复习') : '加入复习'}</button>
         </div>
@@ -1725,7 +1725,7 @@
               <div class="flash-actions">
                 <button class="button" data-speak="${esc(w.kana)}">🔊 标准朗读</button>
                 <button class="button" data-speak="${esc(w.kana)}" data-slow data-split>分拍慢读</button>
-                ${reviewState.flipped ? shadowToolbar(w.kana) : ''}
+                ${reviewState.flipped ? shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch }) : ''}
                 ${slayWordButton(w)}
                 ${!reviewState.flipped ? '<button class="button primary" data-flip>显示答案　Space</button>' : ''}
               </div>
@@ -2712,7 +2712,7 @@
                   ${item.chineseBridge ? esc(item.chineseBridge) : ''}
                   ${item.example?.jp ? ` · 例：${esc(item.example.jp)}（${esc(item.example.zh || '')}）` : ''}
                 </p>
-                ${shadowToolbar(item.kana)}
+                ${shadowToolbar(item.kana, { kana: item.kana, pitch: item.pitch })}
               </div>
               <div class="endless-fb-actions">
                 <button class="button" data-speak="${esc(item.kana)}">🔊 读单词</button>
@@ -3261,7 +3261,7 @@
         <div class="card-actions">
           <button class="button" data-speak="${esc(w.kana)}">🔊 标准朗读</button>
           <button class="button" data-speak="${esc(w.kana)}" data-slow data-split>分拍慢读</button>
-          ${shadowToolbar(w.kana)}
+          ${shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch })}
           ${room.finished ? '' : slayWordButton(w)}
           <button class="button primary" data-vnext>${isLast ? '全部认完，开始当场自测 →' : '认得了，下一个 →'}</button>
         </div>
@@ -3571,7 +3571,7 @@
         ${correctOrderLine}
         <div class="card-actions" style="margin-top:10px">
           ${q.audio ? `<button class="button" data-speak="${esc(q.audio)}">🔊 听发音</button>` : ''}
-          ${room.kind === 'vocab' && q.word ? shadowToolbar(q.word.kana) : ''}
+          ${room.kind === 'vocab' && q.word ? shadowToolbar(q.word.kana, { kana: q.word.kana, pitch: q.word.pitch }) : ''}
           <button class="button primary" data-nextq>${isLastQ ? '完成并盖朱印 →' : '下一题 →'}</button>
         </div>
       </div>`;
@@ -4524,17 +4524,60 @@
 
   // ---- 跟读对比。每张卡仅保留上一次成功录音，离开当前页面即释放，不进存档。 ----
   const shadowClips = new Map();
+  const shadowReports = new Map();
   let shadowCapture = null;
   let shadowGapTimer = null;
   const shadowRecordButton = '<button type="button" data-shadow="record" title="录音跟读，最长 30 秒">🎙 跟读</button>';
 
-  function shadowToolbar(text) {
-    return text ? `<div class="shadow-studio" role="group" aria-label="跟读对比" data-shadow-text="${esc(text)}">${shadowRecordButton}</div>` : '';
+  function shadowToolbar(text, meta) {
+    if (!text) return '';
+    const kanaAttr = meta?.kana ? ` data-shadow-kana="${esc(meta.kana)}"` : '';
+    const pitchVal = meta && meta.pitch !== undefined && meta.pitch !== null && meta.pitch !== '' ? String(meta.pitch) : '';
+    const pitchAttr = pitchVal !== '' ? ` data-shadow-pitch="${esc(pitchVal)}"` : '';
+    return `<div class="shadow-studio" role="group" aria-label="跟读对比" data-shadow-text="${esc(text)}"${kanaAttr}${pitchAttr}>${shadowRecordButton}</div>`;
+  }
+
+  function renderShadowReportHtml(report) {
+    if (!report) return '';
+    if (report.loading) {
+      return '<div class="shadow-eval-card is-loading"><span class="se-loading">正在离线分析音调与节奏…</span></div>';
+    }
+    if (!report.ok) {
+      return `<div class="shadow-eval-card is-warn"><p class="se-warn-text">${esc(report.reason || '暂无法分析这条录音')}</p></div>`;
+    }
+    const tier = report.overallScore >= 86 ? 'high' : report.overallScore >= 70 ? 'mid' : 'low';
+    const svg = window.KotoShadowEval?.renderCurveSvg ? window.KotoShadowEval.renderCurveSvg(report) : '';
+    const refLegend = report.mode === 'word' ? '东京标准音调' : (report.hasRefAudio ? '示范音 F0' : '');
+    const durText = report.refDuration
+      ? `用时 ${report.userDuration.toFixed(2)}s / 示范 ${report.refDuration.toFixed(2)}s`
+      : `有效发声 ${report.userDuration.toFixed(2)}s`;
+    const items = (report.advice || []).map((tip) => `<li>${esc(tip)}</li>`).join('');
+    return `<div class="shadow-eval-card tier-${tier}">
+      <div class="se-head">
+        <div class="se-score-box">
+          <strong class="se-score">${report.overallScore}</strong>
+          <div class="se-score-meta">
+            <span class="se-grade">${esc(report.grade)}</span>
+            <small>${esc(durText)}</small>
+          </div>
+        </div>
+        <div class="se-pills">
+          <span>音调 <b>${report.scores.pitch}</b></span>
+          <span>节奏 <b>${report.scores.timing}</b></span>
+          <span>清晰 <b>${report.scores.clarity}</b></span>
+        </div>
+      </div>
+      ${svg ? `<div class="se-chart">${svg}<div class="se-legend">${refLegend ? `<span><i class="se-lg-ref"></i>${refLegend}</span>` : ''}<span><i class="se-lg-user"></i>你的实测音高</span></div></div>` : ''}
+      ${items ? `<ul class="se-advice">${items}</ul>` : ''}
+      <p class="se-foot">离线声学参考（PitchLab YIN F0）· 仅测音调走向、语速与音量，不做单字音素判错</p>
+    </div>`;
   }
 
   function showShadowControls(bar, mode = 'idle', message = '') {
     const focused = bar.contains(document.activeElement);
-    bar.classList.toggle('is-open', mode !== 'idle' || shadowClips.has(bar) || !!message);
+    const hasClip = shadowClips.has(bar);
+    const report = hasClip ? shadowReports.get(bar) : null;
+    bar.classList.toggle('is-open', mode !== 'idle' || hasClip || !!message);
     if (mode === 'waiting') {
       bar.innerHTML = '<button type="button" data-shadow="cancel">取消</button><span role="status">正在请求麦克风权限…</span>';
     } else if (mode === 'recording') {
@@ -4542,15 +4585,41 @@
         <span class="shadow-level" aria-hidden="true"><i></i></span>
         <span class="shadow-time" role="timer">00:00</span><span>／ 00:30</span>`;
     } else {
-      bar.innerHTML = (shadowClips.has(bar) ? `
+      bar.innerHTML = (hasClip ? `
         <button type="button" data-shadow="record">🎙 重录</button>
         <button type="button" data-shadow="original">▶ 听原声</button>
         <button type="button" data-shadow="self">▶ 听自录</button>
         <button type="button" data-shadow="compare">⇄ 原声→自录 交替对比</button>
         <button type="button" data-shadow="clear" title="删除这条录音" aria-label="删除这条录音">×</button>` : shadowRecordButton)
-        + (message ? `<span role="status">${esc(message)}</span>` : '');
+        + (message ? `<span role="status">${esc(message)}</span>` : '')
+        + (report ? renderShadowReportHtml(report) : '');
     }
-    if (focused) bar.querySelector('button').focus({ preventScroll: true });
+    if (focused) bar.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  async function runShadowEvaluation(bar, blob, clipUrl) {
+    if (!bar || !blob || !window.KotoShadowEval?.evaluateAudio) return;
+    shadowReports.set(bar, { loading: true });
+    if (shadowClips.get(bar) === clipUrl && !shadowCapture && bar.isConnected) {
+      showShadowControls(bar);
+    }
+    const text = bar.dataset.shadowText || '';
+    const kana = bar.dataset.shadowKana || '';
+    const pitch = bar.dataset.shadowPitch !== undefined && bar.dataset.shadowPitch !== '' ? Number(bar.dataset.shadowPitch) : null;
+    const refUrl = lookupOfflineAudio(text) || (kana ? lookupOfflineAudio(kana) : '') || '';
+    const report = await window.KotoShadowEval.evaluateAudio({
+      userBlob: blob,
+      refUrl,
+      kana,
+      pitch,
+      text,
+      speechRate: state.speechRate
+    });
+    if (shadowClips.get(bar) !== clipUrl) return;
+    shadowReports.set(bar, report);
+    if (!shadowCapture && bar.isConnected) {
+      showShadowControls(bar);
+    }
   }
 
   function releaseShadowInput(session) {
@@ -4596,12 +4665,12 @@
     } catch (_) { endShadowCapture(session, '录音未完成，请重试。'); }
   }
 
-  function base64ToAudioBlobUrl(b64, mimeType = 'audio/mp4') {
+  function base64ToAudioBlob(b64, mimeType = 'audio/mp4') {
     const binary = atob(b64);
     const len = binary.length;
     const bytes = new Uint8Array(len);
     for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
-    return URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+    return new Blob([bytes], { type: mimeType });
   }
 
   function startAndroidShadowMeter(session) {
@@ -4638,7 +4707,8 @@
     if (event === 'saved') {
       if (!payload) { endShadowCapture(session, '没有录到声音，请再试一次。'); return; }
       try {
-        const url = base64ToAudioBlobUrl(payload, 'audio/mp4');
+        const clip = base64ToAudioBlob(payload, 'audio/mp4');
+        const url = URL.createObjectURL(clip);
         if (!session.bar.isConnected) {
           URL.revokeObjectURL(url);
           endShadowCapture(session);
@@ -4647,6 +4717,7 @@
         clearShadowClip(session.bar);
         shadowClips.set(session.bar, url);
         endShadowCapture(session);
+        runShadowEvaluation(session.bar, clip, url);
       } catch (_) {
         endShadowCapture(session, '无法生成录音，请重试。');
       }
@@ -4702,6 +4773,7 @@
     const url = shadowClips.get(bar);
     if (url) URL.revokeObjectURL(url);
     shadowClips.delete(bar);
+    shadowReports.delete(bar);
   }
 
   async function startShadowRecording(bar) {
@@ -4747,6 +4819,7 @@
           clearShadowClip(bar);
           shadowClips.set(bar, url);
           endShadowCapture(session);
+          runShadowEvaluation(bar, clip, url);
         } catch (_) { endShadowCapture(session, '无法生成录音，请重试。'); }
       };
       rec.start();
@@ -5894,8 +5967,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.1.0';
-  const APP_BUILD = 412;
+  const APP_VERSION = '4.1.1';
+  const APP_BUILD = 413;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;

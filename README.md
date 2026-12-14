@@ -12,10 +12,10 @@
 - **KOTO 4.1.0 Web App / 在线书房**：https://achange-e.github.io/koto/app/
 - **Sister Project / 姊妹作品（KeigoLab 敬语邮件体检器）**：https://achange-e.github.io/keigolab/
 
-## Offline Clients / オフライン版 / 离线客户端下载 (v4.1.0)
+## Offline Clients / オフライン版 / 离线客户端下载 (v4.1.1)
 
-- **Windows Desktop (`KOTO-4.1.0.exe`, 27.0 MB)**：https://github.com/achange-e/koto/releases/download/v4.1.0/KOTO-4.1.0.exe
-- **Android Mobile (`KOTO-4.1.0.apk`, 26.2 MB)**：https://github.com/achange-e/koto/releases/download/v4.1.0/KOTO-4.1.0.apk
+- **Windows Desktop (`KOTO-4.1.1.exe`, 27.0 MB)**：https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.exe
+- **Android Mobile (`KOTO-4.1.1.apk`, 26.2 MB)**：https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.apk
 
 ## Portfolio One-Page Summaries (A4 PDF)
 

@@ -4536,7 +4536,7 @@ a.openjlpt-source-link:focus-visible {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.55;
-  color: var(--muted, #595b53);
+  color: var(--ink-2, #595b53);
 }
 .update-banner-actions {
   display: flex;
@@ -4551,7 +4551,7 @@ a.openjlpt-source-link:focus-visible {
 }
 .update-banner-dismiss {
   font-size: 12.5px;
-  color: var(--muted, #595b53);
+  color: var(--ink-2, #595b53);
 }
 @media (max-width: 640px) {
   .update-banner {
@@ -4563,4 +4563,177 @@ a.openjlpt-source-link:focus-visible {
   .update-banner-actions .button {
     flex: 1 1 auto;
   }
+}
+
+/* ---------- 跟读离线声学评分与建议卡 ---------- */
+.shadow-eval-card {
+  flex: 1 0 100%;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--op-line, var(--line));
+  background: var(--bg-card, #fbf8f1);
+  color: var(--ink, #1c2424);
+  text-align: left;
+}
+.shadow-eval-card.is-loading,
+.shadow-eval-card.is-warn {
+  padding: 9px 12px;
+  font-size: 12.5px;
+  color: var(--ink-2, #595b53);
+}
+.se-warn-text {
+  margin: 0;
+}
+.se-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+.se-score-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.se-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font: 700 22px/1 var(--op-mono, monospace);
+  color: #fff;
+  background: var(--vermilion, #c84b31);
+}
+.shadow-eval-card.tier-high .se-score {
+  background: #2f7a57;
+}
+.shadow-eval-card.tier-mid .se-score {
+  background: #3b6384;
+}
+.se-score-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.se-grade {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink, #1c2424);
+}
+.se-score-meta small {
+  font-size: 11.5px;
+  color: var(--ink-2, #595b53);
+}
+.se-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.se-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink-2, #595b53);
+  background: var(--bg-subtle, rgba(128, 128, 128, 0.14));
+}
+.se-pills b {
+  font: 700 12px/1 var(--op-mono, monospace);
+  color: var(--ink, #1c2424);
+}
+.se-chart {
+  margin-top: 10px;
+  padding: 8px 10px 6px;
+  border-radius: 8px;
+  background: var(--bg-subtle, rgba(128, 128, 128, 0.08));
+}
+.se-svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: 68px;
+  margin: 0 auto;
+  overflow: visible;
+}
+.se-midline {
+  stroke: var(--line, rgba(128, 128, 128, 0.35));
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.se-line-ref {
+  fill: none;
+  stroke: #5b8cb8;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+.se-line-user {
+  fill: none;
+  stroke: var(--vermilion, #c84b31);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.se-dot-user {
+  fill: var(--vermilion, #c84b31);
+  stroke: var(--bg-card, #fbf8f1);
+  stroke-width: 1.4;
+}
+.se-mora {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--ink, #1c2424);
+}
+.se-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ink-2, #595b53);
+}
+.se-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.se-lg-ref,
+.se-lg-user {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px solid var(--vermilion, #c84b31);
+}
+.se-lg-ref {
+  border-top-color: #5b8cb8;
+  border-top-style: dashed;
+}
+.se-advice {
+  margin: 10px 0 0;
+  padding: 0 0 0 16px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink, #1c2424);
+}
+.se-advice li + li {
+  margin-top: 4px;
+}
+.se-foot {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-3, var(--ink-2, #6f7480));
+  opacity: 0.92;
 }
