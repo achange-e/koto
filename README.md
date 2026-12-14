@@ -14,8 +14,8 @@
 
 ## Offline Clients / オフライン版 / 离线客户端下载 (v4.1.1)
 
-- **Windows Desktop (`KOTO-4.1.1.exe`, 27.0 MB)**：https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.exe
-- **Android Mobile (`KOTO-4.1.1.apk`, 26.2 MB)**：https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.apk
+- **Windows Desktop (`KOTO-4.1.1.exe`, 27.0 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.exe) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.exe)
+- **Android Mobile (`KOTO-4.1.1.apk`, 26.2 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.apk) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.apk)
 
 ## Portfolio One-Page Summaries (A4 PDF)
 

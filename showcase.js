@@ -26,11 +26,28 @@ const safeURL = value => {
 };
 const studyURL = safeURL(window.KOTO_LINKS.study) || '../koto/index.html';
 const keigoURL = safeURL(window.KOTO_LINKS.keigo);
-const winURL = safeURL(window.KOTO_LINKS.win);
-const apkURL = safeURL(window.KOTO_LINKS.apk);
+const winBaseURL = safeURL(window.KOTO_LINKS.win);
+const apkBaseURL = safeURL(window.KOTO_LINKS.apk);
+const dlMirrors = Array.isArray(window.KOTO_LINKS.mirrors) && window.KOTO_LINKS.mirrors.length ? window.KOTO_LINKS.mirrors : [''];
 const readSetting = (key) => { try {return localStorage.getItem('koto-portfolio-'+key)} catch {return null} };
 const saveSetting = (key,v) => {try {localStorage.setItem('koto-portfolio-'+key,v)} catch {}};
 let lang = languages.includes(readSetting('lang')) ? readSetting('lang') : 'ja';
+const savedMirror = readSetting('mirror');
+const prefersCnMirror = lang === 'zh' || /^zh/i.test(navigator.language || '');
+let mirrorIdx = (savedMirror !== null && +savedMirror >= 0 && +savedMirror < dlMirrors.length)
+  ? +savedMirror : (prefersCnMirror ? 0 : dlMirrors.length - 1);
+const buildDownloadURL = (base) => {
+  if (!base) return '';
+  const prefix = dlMirrors[mirrorIdx] || '';
+  return prefix ? (prefix + base) : base;
+};
+const syncDownloadLinks = () => {
+  const winHref = buildDownloadURL(winBaseURL);
+  const apkHref = buildDownloadURL(apkBaseURL);
+  document.querySelectorAll('[data-win]').forEach(a => { if (winHref) a.setAttribute('href', winHref); });
+  document.querySelectorAll('[data-apk]').forEach(a => { if (apkHref) a.setAttribute('href', apkHref); });
+  document.querySelectorAll('[data-mirror]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.mirror === mirrorIdx));
+};
 let t, locale, word=0, mode=0, chosen=[null,null], step=0, track=0, rate=1, milestone=MILESTONES.length-1;
 const two = n => String(n).padStart(2,'0');
 const fill = (id,html) => { $(id).innerHTML=html };
@@ -60,10 +77,11 @@ function heading() {
     <div class="author"><span>${t.author}</span><em>×</em><span>${t.ai}</span><em>×</em><span>${t.study}</span></div>
     <div class="hero-actions"><a class="btn primary" data-study href="../koto/index.html">${t.open}${icon('open')}</a>
     <a class="btn" href="#demo">${icon('play')}${t.try}</a></div>
-    ${(winURL || apkURL) ? `<div class="hero-downloads" role="group" aria-label="${t.downloadsLabel}">
-      ${winURL ? `<a class="dl-btn" data-win href="${winURL}" download="KOTO-4.1.1.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
-      ${apkURL ? `<a class="dl-btn" data-apk href="${apkURL}" download="KOTO-4.1.1.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
-    </div>` : ''}`);
+    ${(winBaseURL || apkBaseURL) ? `<div class="hero-downloads" role="group" aria-label="${t.downloadsLabel}">
+      ${winBaseURL ? `<a class="dl-btn" data-win href="${buildDownloadURL(winBaseURL)}" download="KOTO-4.1.1.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${apkBaseURL ? `<a class="dl-btn" data-apk href="${buildDownloadURL(apkBaseURL)}" download="KOTO-4.1.1.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+    </div>
+    <div class="dl-routes" role="group" aria-label="${t.dlRouteLabel}"><span>${t.dlRouteLabel}</span>${dlMirrors.map((_,i)=>button(`data-mirror="${i}" aria-pressed="${i===mirrorIdx}"`,t.dlRoutes[i]||('#'+(i+1)))).join('')}</div>` : ''}`);
   fill('scale',stats());
   menu(false);
   appearance();
@@ -266,8 +284,8 @@ function research() {
     <div class="eyebrow">${t.main}</div><h3>KOTO <small>4.1.0</small></h3><p>${t.project}</p>
     <div class="work-links">
       <a href="../koto/index.html" class="inline-link" data-study>${t.open}${icon('open')}</a>
-      ${winURL ? `<a href="${winURL}" class="inline-link" data-win download="KOTO-4.1.1.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
-      ${apkURL ? `<a href="${apkURL}" class="inline-link" data-apk download="KOTO-4.1.1.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
+      ${winBaseURL ? `<a href="${buildDownloadURL(winBaseURL)}" class="inline-link" data-win download="KOTO-4.1.1.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
+      ${apkBaseURL ? `<a href="${buildDownloadURL(apkBaseURL)}" class="inline-link" data-apk download="KOTO-4.1.1.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
     </div>
     </article><article>
     <div class="eyebrow">${t.sister}</div><h3>KeigoLab <small>${t.keigo}</small></h3><p>${t.keigoDesc}</p>
@@ -379,6 +397,13 @@ document.addEventListener('click',event=>{
     rate=+d.rate;
     if(nowPlaying==='sample')player.playbackRate=rate;
     document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed',b===el));
+  } else if('mirror' in d) {
+    mirrorIdx = +d.mirror;
+    saveSetting('mirror', String(mirrorIdx));
+    syncDownloadLinks();
+    $('notice').textContent = t.dlRouteLabel + ' · ' + (t.dlRoutes[mirrorIdx] || '');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(()=>$('notice').textContent='', 2400);
   } else if(d.play)play(d.play);
 });
 document.addEventListener('keydown',event=>{

@@ -2,19 +2,19 @@
   "version": "4.1.1",
   "build": 413,
   "released": "2026-12-14",
-  "notes": "新增跟读离线声学评分、音调对比曲线与具体改进建议（复用 PitchLab YIN F0），同时补齐安卓麦克风权限与联网检查更新。",
+  "notes": "新增跟读离线声学评分、音调对比曲线与具体改进建议（复用 PitchLab YIN F0），同时补齐安卓麦克风权限与国内高速下载加速。",
   "android": {
     "version": "4.1.1",
     "build": 413,
     "size": "26.2 MB",
-    "url": "https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.apk",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.apk",
     "page": "https://achange-e.github.io/koto/"
   },
   "windows": {
     "version": "4.1.1",
     "build": 413,
     "size": "27.0 MB",
-    "url": "https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.exe",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.1/KOTO-4.1.1.exe",
     "page": "https://achange-e.github.io/koto/"
   }
 }
