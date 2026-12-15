@@ -12,10 +12,10 @@
 - **KOTO 4.1.0 Web App / 在线书房**：https://achange-e.github.io/koto/app/
 - **Sister Project / 姊妹作品（KeigoLab 敬语邮件体检器）**：https://achange-e.github.io/keigolab/
 
-## Offline Clients / オフライン版 / 离线客户端下载 (v4.1.3)
+## Offline Clients / オフライン版 / 离线客户端下载 (v4.2.0)
 
-- **Windows Desktop (`KOTO-4.1.3.exe`, 27.2 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.3/KOTO-4.1.3.exe) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.1.3/KOTO-4.1.3.exe)
-- **Android Mobile (`KOTO-4.1.3.apk`, 26.2 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.3/KOTO-4.1.3.apk) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.1.3/KOTO-4.1.3.apk)
+- **Windows Desktop (`KOTO-4.2.0.exe`, 27.2 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.0/KOTO-4.2.0.exe) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.2.0/KOTO-4.2.0.exe)
+- **Android Mobile (`KOTO-4.2.0.apk`, 26.2 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.0/KOTO-4.2.0.apk) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.2.0/KOTO-4.2.0.apk)
 - **Apple Devices (iPhone / iPad / Mac · 离线 PWA)**：Safari 打开 [在线书房](https://achange-e.github.io/koto/app/) →「添加到主屏幕 / 添加到程序坞」，支持全屏无地址栏、离线音频缓存与麦克风跟读评分，永久不过期。
 
 ## Portfolio One-Page Summaries (A4 PDF)

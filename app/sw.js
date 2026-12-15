@@ -1,4 +1,4 @@
-const APP_CACHE = 'koto-app-v4.1.3-b415';
+const APP_CACHE = 'koto-app-v4.2.0-b420';
 const AUDIO_CACHE = 'koto-audio-v1';
 
 const CORE_ASSETS = [
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './v4-experience.css',
   './app.js',
   './shadow-eval.js',
+  './cloud-sync.js',
   './content.version',
   './manifest.webmanifest',
   './icons/apple-touch-icon-180.png',

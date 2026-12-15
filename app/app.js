@@ -392,6 +392,7 @@
     endless: null    // { pool, currentQ, lastHira, combo, maxCombo, total, right, sessionWeak, autoTimer }
   };
 
+  let applyingCloudMerge = false;
   function save() {
     state.view = currentView;
     const payload = JSON.stringify(state);
@@ -401,6 +402,9 @@
         window.chrome.webview.postMessage('SAVE:' + payload);
       }
     } catch (_) {}
+    if (!applyingCloudMerge && window.KotoCloudSync) {
+      window.KotoCloudSync.scheduleSync(buildCloudSyncCtx(), 10000);
+    }
   }
 
   function appendStudyLog(reason, xpDelta) {
@@ -2307,6 +2311,10 @@
             <div class="stat"><strong>${state.vocabDone.length}</strong><small>已背词数</small></div>
             <div class="stat"><strong>${state.streak || 0}</strong><small>连续朱印天数</small></div>
           </div>
+        </article>
+
+        <article class="card profile-card cloud-sync-card" id="cloudSyncCard">
+          ${renderCloudSyncCardHtml()}
         </article>
 
         <article class="card profile-card">
@@ -6044,8 +6052,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.1.3';
-  const APP_BUILD = 415;
+  const APP_VERSION = '4.2.0';
+  const APP_BUILD = 420;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;
@@ -6405,12 +6413,172 @@
   window.__kotoCheckUpdate = checkAppUpdate;
   window.__kotoOpenAppleGuide = openAppleInstallGuide;
 
+  // ---- 云端账号与四端智能合并同步 (v4.2.0) ----
+  let cloudAuthMode = 'login'; // login | signup
+  let cloudAuthBusy = false;
+  let cloudAuthError = '';
+
+  function buildCloudSyncCtx() {
+    return {
+      clientVersion: APP_VERSION,
+      getState: () => state,
+      applyMergedState: (merged) => {
+        if (!merged || typeof merged !== 'object') return;
+        applyingCloudMerge = true;
+        try {
+          Object.keys(merged).forEach((k) => { state[k] = merged[k]; });
+          save();
+          applyPrefs();
+          renderAll();
+        } finally {
+          applyingCloudMerge = false;
+        }
+      }
+    };
+  }
+
+  function renderCloudSyncCardHtml() {
+    const cs = window.KotoCloudSync;
+    if (!cs) return '';
+    const st = cs.getStatus();
+    const pillCls = st.state === 'synced' ? 'is-ok' : (st.state === 'error' ? 'is-err' : '');
+    const pillText = !st.loggedIn
+      ? '本地离线模式'
+      : st.state === 'syncing'
+        ? '同步中…'
+        : st.state === 'synced'
+          ? ('☁️ 已同步' + (st.lastSyncedAt ? ' · ' + st.lastSyncedAt : ''))
+          : st.state === 'error'
+            ? '同步异常'
+            : st.state === 'offline'
+              ? '离线待同步'
+              : '☁️ 云端已连接';
+
+    if (st.loggedIn) {
+      return `
+        <div class="cloud-sync-head">
+          <div>
+            <span class="eyebrow">CLOUD SYNC · 四端云同步</span>
+            <h2>云端账号与进度同步</h2>
+            <p class="section-sub" style="margin:0">公司电脑、家用电脑、手机四端自动智能合并：已背词与复习记录取并集与最新进度，绝不互相覆盖。</p>
+          </div>
+          <span class="cloud-status-pill ${pillCls}">${esc(pillText)}</span>
+        </div>
+        <div class="cloud-account-bar">
+          <div class="cloud-account-info">
+            <strong>☁️ ${esc(st.accountLabel || '已登录用户')}</strong>
+            <span>${st.lastSyncedAt ? ('最近同步：' + esc(st.lastSyncedAt) + ' · 学习操作后约 10 秒自动同步') : '打开软件与学习结束后自动同步进度'}</span>
+          </div>
+          <div class="cloud-account-actions">
+            <button type="button" class="button primary" data-cloud-sync-now ${st.state === 'syncing' ? 'disabled' : ''}>${st.state === 'syncing' ? '同步中…' : '立即同步'}</button>
+            <button type="button" class="button" data-cloud-logout>退出账号</button>
+          </div>
+        </div>
+        ${st.error ? `<p class="cloud-sync-error">${esc(st.error)}</p>` : ''}
+      `;
+    }
+
+    return `
+      <div class="cloud-sync-head">
+        <div>
+          <span class="eyebrow">CLOUD SYNC · 四端云同步</span>
+          <h2>云端账号与进度同步</h2>
+          <p class="section-sub" style="margin:0">不登录也能 100% 离线使用；登录后可在公司电脑、家用电脑、安卓与苹果端自动合并背词进度。</p>
+        </div>
+        <span class="cloud-status-pill">${esc(pillText)}</span>
+      </div>
+      <div class="cloud-auth-tabs" role="tablist">
+        <button type="button" class="${cloudAuthMode === 'login' ? 'active' : ''}" data-cloud-mode="login">登录同步</button>
+        <button type="button" class="${cloudAuthMode === 'signup' ? 'active' : ''}" data-cloud-mode="signup">免费注册</button>
+      </div>
+      <form class="cloud-auth-form" id="cloudAuthForm">
+        <input type="text" name="account" autocomplete="username" placeholder="用户名（3位以上字母数字）或邮箱" required ${cloudAuthBusy ? 'disabled' : ''}>
+        <input type="password" name="password" autocomplete="${cloudAuthMode === 'signup' ? 'new-password' : 'current-password'}" placeholder="${cloudAuthMode === 'signup' ? '设置密码（至少 6 位）' : '输入密码'}" minlength="6" required ${cloudAuthBusy ? 'disabled' : ''}>
+        <button type="submit" class="button primary" ${cloudAuthBusy ? 'disabled' : ''}>${cloudAuthBusy ? '处理中…' : (cloudAuthMode === 'signup' ? '注册并同步' : '登录并同步')}</button>
+      </form>
+      ${cloudAuthError ? `<p class="cloud-sync-error">${esc(cloudAuthError)}</p>` : ''}
+    `;
+  }
+
+  function refreshCloudSyncCard() {
+    const card = $('#cloudSyncCard');
+    if (card) card.innerHTML = renderCloudSyncCardHtml();
+  }
+
+  function initCloudSync() {
+    const cs = window.KotoCloudSync;
+    if (!cs) return;
+    cs.onStatusChange(() => refreshCloudSyncCard());
+
+    document.addEventListener('click', async (ev) => {
+      const modeBtn = ev.target.closest('[data-cloud-mode]');
+      if (modeBtn) {
+        cloudAuthMode = modeBtn.dataset.cloudMode === 'signup' ? 'signup' : 'login';
+        cloudAuthError = '';
+        refreshCloudSyncCard();
+        return;
+      }
+      if (ev.target.closest('[data-cloud-sync-now]')) {
+        const res = await cs.syncNow(buildCloudSyncCtx());
+        if (res.ok) toast('云端同步完成（已背 ' + state.vocabDone.length + ' 词）');
+        else if (res.error) toast(res.error);
+        return;
+      }
+      if (ev.target.closest('[data-cloud-logout]')) {
+        cs.signOut();
+        cloudAuthError = '';
+        refreshCloudSyncCard();
+        toast('已退出云端账号，本地学习进度已保留');
+      }
+    });
+
+    document.addEventListener('submit', async (ev) => {
+      const form = ev.target.closest('#cloudAuthForm');
+      if (!form || cloudAuthBusy) return;
+      ev.preventDefault();
+      const account = (form.querySelector('input[name="account"]')?.value || '').trim();
+      const password = form.querySelector('input[name="password"]')?.value || '';
+      cloudAuthBusy = true;
+      cloudAuthError = '';
+      refreshCloudSyncCard();
+      try {
+        const authRes = cloudAuthMode === 'signup'
+          ? await cs.signUp(account, password)
+          : await cs.signIn(account, password);
+        if (!authRes.ok) {
+          cloudAuthError = authRes.error || '认证失败，请重试';
+          return;
+        }
+        const syncRes = await cs.syncNow(buildCloudSyncCtx());
+        if (syncRes.ok) {
+          toast((cloudAuthMode === 'signup' ? '注册成功，已上传本地进度' : '登录成功，已合并云端进度') + '（' + state.vocabDone.length + ' 词）');
+        } else {
+          cloudAuthError = syncRes.error || '登录成功，但首次同步失败';
+        }
+      } finally {
+        cloudAuthBusy = false;
+        refreshCloudSyncCard();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && cs.getStatus().loggedIn) {
+        cs.syncNow(buildCloudSyncCtx());
+      }
+    });
+
+    if (cs.getStatus().loggedIn) {
+      setTimeout(() => { cs.syncNow(buildCloudSyncCtx()); }, 1800);
+    }
+  }
+
   installSfx();
   initHeader();
   renderAll();
   startOnboardingIfNeeded();
   initDesktopBridge();
   initAppleAndPwa();
+  initCloudSync();
   setTimeout(() => checkAppUpdate(false), 2500);
 })();
 

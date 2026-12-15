@@ -4903,3 +4903,137 @@ a.openjlpt-source-link:focus-visible {
   font-size: 12px;
   color: var(--ink-2);
 }
+
+/* ---------- Cloud Account & Multi-Device Sync (v4.2.0) ---------- */
+.cloud-sync-card {
+  margin-bottom: 16px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(155deg, var(--op-washi-a, var(--bg-card)), var(--bg-card));
+}
+.cloud-sync-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cloud-sync-head h2 {
+  margin: 4px 0 4px;
+}
+.cloud-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cloud-status-pill.is-ok {
+  border-color: rgba(45, 138, 86, .35);
+  background: rgba(45, 138, 86, .10);
+  color: #2d8a56;
+}
+[data-theme="dark"] .cloud-status-pill.is-ok {
+  color: #69d89a;
+}
+.cloud-status-pill.is-err {
+  border-color: rgba(200, 75, 49, .38);
+  background: var(--vermilion-soft);
+  color: var(--vermilion);
+}
+.cloud-auth-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  margin-top: 12px;
+}
+.cloud-auth-tabs button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cloud-auth-tabs button.active {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+.cloud-auth-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 10px;
+  margin-top: 12px;
+  align-items: center;
+}
+.cloud-auth-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-size: 14px;
+}
+.cloud-auth-form input:focus {
+  outline: 2px solid var(--vermilion-soft);
+  border-color: var(--vermilion);
+}
+.cloud-sync-error {
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--vermilion-soft);
+  color: var(--vermilion);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.cloud-account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+}
+.cloud-account-info strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+}
+.cloud-account-info span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.cloud-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .cloud-auth-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cloud-auth-form .button {
+    width: 100%;
+  }
+}
