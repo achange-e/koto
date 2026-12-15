@@ -567,9 +567,9 @@
   }
 
   function fallbackSpeech(request) {
-    const { clean, rate, id, onEnded } = request;
+    const { clean, rawKana, rate, id, onEnded } = request;
     if (id !== speechRequestId) return;
-    const parts = sequenceFromOffline(clean);
+    const parts = sequenceFromOffline(rawKana || clean);
     if (parts) { playSequence(parts, rate, onEnded); return; }
     const synth = window.speechSynthesis;
     if (speakWithJaVoice(request)) return;
@@ -595,32 +595,73 @@
     if (!playOffline(url, request.rate, failed, { onEnded: request.onEnded })) failed();
   }
 
-  function speakJapanese(text, { rate = state.speechRate, moraSplit, onEnded, skipOffline, skipBridge } = {}) {
+  const HAS_KANJI_RE = /[\u4e00-\u9faf\u3400-\u4dbf]/;
+  const KANA_TO_TTS_KANJI = (() => {
+    const map = Object.create(null);
+    const conflict = Object.create(null);
+    for (let i = 0; i < ALL_WORDS.length; i++) {
+      const w = ALL_WORDS[i];
+      const kana = String(w?.kana || '').trim();
+      const kanji = String(w?.kanji || '').trim();
+      if (!kana || !kanji || !HAS_KANJI_RE.test(kanji)) continue;
+      if (conflict[kana]) continue;
+      if (map[kana] && map[kana] !== kanji) {
+        delete map[kana];
+        conflict[kana] = true;
+      } else {
+        map[kana] = kanji;
+      }
+    }
+    return map;
+  })();
+  const SAFE_KANA_TTS_FALLBACK = {
+    'はし': '箸',
+    'へそ': '臍'
+  };
+  function wordTtsHint(w) {
+    if (!w) return '';
+    const kanji = String(w.kanji || '').trim();
+    if (HAS_KANJI_RE.test(kanji)) return kanji;
+    const kana = String(w.kana || '').trim();
+    if (kana === 'はし' && /筷/.test(String(w.meaning || ''))) return '箸';
+    return SAFE_KANA_TTS_FALLBACK[kana] || kana;
+  }
+  function resolveOnlineTtsText(clean, ttsText) {
+    const hint = String(ttsText || '').replace(/<[^>]*>/g, '').trim();
+    if (hint && HAS_KANJI_RE.test(hint)) return hint;
+    if (HAS_KANJI_RE.test(clean)) return clean;
+    if (Object.prototype.hasOwnProperty.call(KANA_TO_TTS_KANJI, clean)) return KANA_TO_TTS_KANJI[clean];
+    if (Object.prototype.hasOwnProperty.call(SAFE_KANA_TTS_FALLBACK, clean)) return SAFE_KANA_TTS_FALLBACK[clean];
+    return clean;
+  }
+
+  function speakJapanese(text, { rate = state.speechRate, moraSplit, onEnded, skipOffline, skipBridge, ttsText } = {}) {
     if (!text) return;
     const clean = String(text).replace(/<[^>]*>/g, '').trim();
     if (!clean) return;
     if (shadowCapture) { toast('请先停止跟读录音，再播放原声'); return; }
     stopAudio();
-    const request = { clean, rate, id: speechRequestId, onEnded };
+    const onlineText = resolveOnlineTtsText(clean, ttsText);
+    const request = { clean: onlineText, rawKana: clean, rate, id: speechRequestId, onEnded };
     const parts = moraSplit ? sequenceFromOffline(clean) : null;
     if (parts) { playSequence(parts, rate, onEnded); return; }
     const missing = () => {
       if (request.id !== speechRequestId) return;
       if (!skipBridge && window.chrome?.webview) {
         pendingTtsRequest = request;
-        try { window.chrome.webview.postMessage('TTS:' + request.id + '|' + clean); return; }
+        try { window.chrome.webview.postMessage('TTS:' + request.id + '|' + onlineText); return; }
         catch (_) { pendingTtsRequest = null; }
       }
       // Android 的 speak 只回报是否已接单。交替对比需要能回报真正结束的播放通道。
       if (!onEnded && typeof window.AndroidTTS?.speak === 'function') {
         try {
-          androidSpeaking = window.AndroidTTS.speak(clean, rate) !== false;
+          androidSpeaking = window.AndroidTTS.speak(onlineText, rate) !== false;
           if (androidSpeaking) return;
         } catch (_) {}
       }
-      playTtsAudio('https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(clean) + '&le=jap', request);
+      playTtsAudio('https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(onlineText) + '&le=jap', request);
     };
-    if (skipOffline || !playOffline(clean, rate, missing, { onEnded })) missing();
+    if (skipOffline || (!playOffline(clean, rate, missing, { onEnded }) && (onlineText === clean || !playOffline(onlineText, rate, missing, { onEnded })))) missing();
   }
   // 保留页面外部调用的参数顺序。
   window.speakJapanese = (text, rate, moraSplit, skipOffline, skipBridge) =>
@@ -1283,7 +1324,7 @@
       <article class="card word-card">
         <div class="word-top">
           <div>
-            <div class="word-title-line"><h3>${w.rubyHtml || esc(w.kanji)}</h3><button class="word-speak-button" data-speak="${esc(w.kana)}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
+            <div class="word-title-line"><h3>${w.rubyHtml || esc(w.kanji)}</h3><button class="word-speak-button" data-speak="${esc(w.kana)}" data-speak-tts="${esc(wordTtsHint(w))}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
             <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)} · ${esc(w.pos || '')}</div>
           </div>
           <span class="level-tag">${w.isFalseFriend ? '伪朋友' : esc(w.level)}</span>
@@ -1298,7 +1339,7 @@
           </div>
         ` : ''}
         <div class="card-actions">
-          <button class="button" data-speak="${esc(w.kana)}">🔊 朗读</button>
+          <button class="button" data-speak="${esc(w.kana)}" data-speak-tts="${esc(wordTtsHint(w))}">🔊 朗读</button>
           ${shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch })}
           ${w.example ? `<button class="button" data-speak="${esc(w.example.jp)}">🔊 例句</button>` : ''}
           <button class="button ${inSrs ? 'matsu' : ''}" data-add-srs="${esc(w.id)}">${inSrs ? (learned ? '已背 · 在复习' : '已在复习') : '加入复习'}</button>
@@ -1725,7 +1766,7 @@
                 ` : ''}
               ` : '<p class="meaning">看字形先回忆读音和意思，再翻卡自测</p>'}
               <div class="flash-actions">
-                <button class="button" data-speak="${esc(w.kana)}">🔊 标准朗读</button>
+                <button class="button" data-speak="${esc(w.kana)}" data-speak-tts="${esc(wordTtsHint(w))}">🔊 标准朗读</button>
                 <button class="button" data-speak="${esc(w.kana)}" data-slow data-split>分拍慢读</button>
                 ${reviewState.flipped ? shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch }) : ''}
                 ${slayWordButton(w)}
@@ -3277,7 +3318,7 @@
           </div>
         ` : ''}
         <div class="card-actions">
-          <button class="button" data-speak="${esc(w.kana)}">🔊 标准朗读</button>
+          <button class="button" data-speak="${esc(w.kana)}" data-speak-tts="${esc(wordTtsHint(w))}">🔊 标准朗读</button>
           <button class="button" data-speak="${esc(w.kana)}" data-slow data-split>分拍慢读</button>
           ${shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch })}
           ${room.finished ? '' : slayWordButton(w)}
@@ -3848,7 +3889,8 @@
       speakBtn._speakUiTimer = setTimeout(() => speakBtn.classList.remove('is-speaking'), 900);
       speakJapanese(speakBtn.dataset.speak, {
         rate: speakBtn.hasAttribute('data-slow') ? 0.7 : state.speechRate,
-        moraSplit: speakBtn.hasAttribute('data-split')
+        moraSplit: speakBtn.hasAttribute('data-split'),
+        ttsText: speakBtn.dataset.speakTts || ''
       });
       return;
     }
