@@ -478,7 +478,7 @@
 }
 
 .onboarding-skip:hover { background: var(--bg-subtle); color: var(--ink); }
-.onboarding-modal h2 { max-width: 440px; margin: 18px 0 7px; color: var(--ink); font-family: var(--op-mincho); font-size: clamp(26px, 5vw, 36px); font-weight: 600; line-height: 1.3; }
+.onboarding-modal h2 { max-width: 440px; margin: 18px 0 7px; color: var(--ink); font-family: var(--op-mincho); font-size: clamp(22px, 5.6vw, 36px); font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .onboarding-modal > p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.7; }
 
 .onboarding-paths {
@@ -490,11 +490,12 @@
 
 .path-option {
   position: relative;
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
   min-height: 150px;
-  padding: 14px;
+  padding: 15px 14px;
   border: 1px solid var(--line);
   border-radius: 13px;
   background: var(--bg-elevated);
@@ -504,6 +505,10 @@
 
 .path-option:hover,
 .path-option:focus-visible { border-color: var(--vermilion); transform: translateY(-3px); box-shadow: 0 12px 22px -14px var(--vermilion); }
+.path-option b { display: block; color: var(--ink); font-family: var(--op-mincho); font-size: 15px; font-weight: 700; line-height: 1.4; }
+.path-option span { display: block; color: var(--ink-2); font-size: 12.5px; line-height: 1.6; }
+.path-option i { display: inline-flex; align-items: center; margin-top: auto; padding: 3px 8px; border-radius: 99px; background: var(--bg-subtle); color: var(--ink-2); font-style: normal; font-size: 11px; font-weight: 600; line-height: 1.3; }
+.path-option[data-onboard-path="n2"] i { background: var(--vermilion-soft); color: var(--vermilion); }
 .path-option .path-badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 7px; border-radius: 5px; background: var(--vermilion-soft); color: var(--vermilion); font-family: var(--op-mono); font-size: 10px; }
 .path-option strong { font-family: var(--op-mincho); font-size: 15px; }
 .path-option small { margin-top: auto; color: var(--ink-2); font-size: 11px; }
@@ -859,9 +864,19 @@
   .shortcut-tile { min-height: 58px; padding: 8px; }
   .week-track { gap: 5px; }
   .day-seal { font-size: 9px; }
-  .onboarding-modal { padding: 24px 18px; border-radius: 17px; }
-  .onboarding-paths { grid-template-columns: minmax(0, 1fr); gap: 7px; }
-  .path-option { min-height: 0; grid-template-columns: 1fr auto; align-items: center; }
+  .onboarding-modal { padding: 22px 16px; border-radius: 17px; }
+  .onboarding-paths { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 16px; }
+  .path-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 6px 10px;
+    min-height: 0;
+    padding: 14px 15px;
+  }
+  .path-option b { grid-column: 1; grid-row: 1; min-width: 0; font-size: 15px; }
+  .path-option i { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; margin-top: 0; white-space: nowrap; }
+  .path-option span { grid-column: 1 / -1; grid-row: 2; min-width: 0; font-size: 13px; line-height: 1.55; }
   .path-option .path-badge { grid-row: span 2; }
   .path-option small { margin-top: 0; }
   .path-option .recommended { top: 9px; right: 8px; }
