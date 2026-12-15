@@ -1,20 +1,20 @@
 {
-  "version": "4.1.2",
-  "build": 414,
+  "version": "4.1.3",
+  "build": 415,
   "released": "2026-12-15",
-  "notes": "修复安卓/手机端入室引导卡片竖排重叠问题，同步优化窄屏排版；清除五十音「い」音频尾部的爆破杂音。",
+  "notes": "修复 N1–N5 词库长例句点击「读例句」不出声的问题（新增国内免代理百度日语 TTS 级联兜底）；修复纯假名词在线发音误读（はし→わし、とりにく断句卡顿）；新增苹果 iOS/iPadOS/Mac 离线 PWA 适配。",
   "android": {
-    "version": "4.1.2",
-    "build": 414,
+    "version": "4.1.3",
+    "build": 415,
     "size": "26.2 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.2/KOTO-4.1.2.apk",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.3/KOTO-4.1.3.apk",
     "page": "https://achange-e.github.io/koto/"
   },
   "windows": {
-    "version": "4.1.2",
-    "build": 414,
-    "size": "27.0 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.2/KOTO-4.1.2.exe",
+    "version": "4.1.3",
+    "build": 415,
+    "size": "27.2 MB",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.3/KOTO-4.1.3.exe",
     "page": "https://achange-e.github.io/koto/"
   }
 }

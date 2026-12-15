@@ -635,6 +635,23 @@
     return clean;
   }
 
+  function playOnlineTtsCascade(onlineText, request) {
+    if (request.id !== speechRequestId) return;
+    const encoded = encodeURIComponent(onlineText);
+    const baiduUrl = 'https://fanyi.baidu.com/gettts?lan=jp&text=' + encoded + '&spd=3&source=web';
+    const youdaoUrl = 'https://dict.youdao.com/dictvoice?audio=' + encoded + '&le=jap';
+    const isSentence = onlineText.length >= 7 || /[。、？！?!，,]/.test(onlineText);
+    const queue = isSentence ? [baiduUrl, youdaoUrl] : [youdaoUrl, baiduUrl];
+    let idx = 0;
+    const tryNext = () => {
+      if (request.id !== speechRequestId) return;
+      if (idx >= queue.length) { fallbackSpeech(request); return; }
+      const url = queue[idx++];
+      if (!playOffline(url, request.rate, tryNext, { onEnded: request.onEnded })) tryNext();
+    };
+    tryNext();
+  }
+
   function speakJapanese(text, { rate = state.speechRate, moraSplit, onEnded, skipOffline, skipBridge, ttsText } = {}) {
     if (!text) return;
     const clean = String(text).replace(/<[^>]*>/g, '').trim();
@@ -659,7 +676,7 @@
           if (androidSpeaking) return;
         } catch (_) {}
       }
-      playTtsAudio('https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(onlineText) + '&le=jap', request);
+      playOnlineTtsCascade(onlineText, request);
     };
     if (skipOffline || (!playOffline(clean, rate, missing, { onEnded }) && (onlineText === clean || !playOffline(onlineText, rate, missing, { onEnded })))) missing();
   }
@@ -6027,8 +6044,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.1.2';
-  const APP_BUILD = 414;
+  const APP_VERSION = '4.1.3';
+  const APP_BUILD = 415;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;
