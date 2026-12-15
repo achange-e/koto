@@ -4752,3 +4752,154 @@ a.openjlpt-source-link:focus-visible {
   color: var(--ink-3, var(--ink-2, #6f7480));
   opacity: 0.92;
 }
+
+/* ---------- Apple / iOS / iPadOS PWA Adaptation ---------- */
+.onboarding-overlay,
+.celebrate-overlay {
+  padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.onboarding-modal,
+.celebrate-modal {
+  max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.lesson-screen,
+.lesson-content {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+@media (max-width: 720px) {
+  .mobile-nav {
+    padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+    height: auto !important;
+  }
+  .main-shell {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+  }
+}
+@media (display-mode: standalone) {
+  .topbar {
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .lesson-header {
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+}
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+.apple-pwa-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--op-washi-a, var(--bg-card)), var(--bg-elevated));
+  box-shadow: var(--shadow-soft);
+}
+.apple-pwa-banner-text {
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.apple-pwa-banner-text strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13.5px;
+  margin-bottom: 2px;
+}
+.apple-pwa-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+@media (max-width: 520px) {
+  .apple-pwa-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .apple-pwa-banner-actions {
+    justify-content: flex-end;
+  }
+}
+.apple-guide-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  background: rgba(24, 20, 16, .52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.apple-guide-modal {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: 24px 20px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: linear-gradient(150deg, var(--op-washi-a, var(--bg-card)), var(--bg-card));
+  box-shadow: var(--shadow-lift), 0 26px 70px rgba(24, 20, 16, .28);
+  color: var(--ink);
+}
+.apple-guide-modal h3 {
+  margin: 6px 0 6px;
+  font-family: var(--op-mincho);
+  font-size: 20px;
+}
+.apple-guide-steps {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.apple-guide-steps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.apple-guide-steps li b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--vermilion-soft);
+  color: var(--vermilion);
+  font-size: 12px;
+  font-family: var(--op-mono);
+}
+.apple-guide-steps li strong {
+  color: var(--ink);
+}
+.pwa-cache-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}

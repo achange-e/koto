@@ -78,8 +78,9 @@ function heading() {
     <div class="hero-actions"><a class="btn primary" data-study href="../koto/index.html">${t.open}${icon('open')}</a>
     <a class="btn" href="#demo">${icon('play')}${t.try}</a></div>
     ${(winBaseURL || apkBaseURL) ? `<div class="hero-downloads" role="group" aria-label="${t.downloadsLabel}">
-      ${winBaseURL ? `<a class="dl-btn" data-win href="${buildDownloadURL(winBaseURL)}" download="KOTO-4.1.1.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
-      ${apkBaseURL ? `<a class="dl-btn" data-apk href="${buildDownloadURL(apkBaseURL)}" download="KOTO-4.1.1.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${winBaseURL ? `<a class="dl-btn" data-win href="${buildDownloadURL(winBaseURL)}" download="KOTO-4.1.2.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${apkBaseURL ? `<a class="dl-btn" data-apk href="${buildDownloadURL(apkBaseURL)}" download="KOTO-4.1.2.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      <button type="button" class="dl-btn dl-apple" data-apple-guide>${icon('apple')}<span><b>${t.dlApple}</b><small>${t.dlAppleMeta}</small></span>${icon('open','dl-arrow')}</button>
     </div>
     <div class="dl-routes" role="group" aria-label="${t.dlRouteLabel}"><span>${t.dlRouteLabel}</span>${dlMirrors.map((_,i)=>button(`data-mirror="${i}" aria-pressed="${i===mirrorIdx}"`,t.dlRoutes[i]||('#'+(i+1)))).join('')}</div>` : ''}`);
   fill('scale',stats());
@@ -284,8 +285,9 @@ function research() {
     <div class="eyebrow">${t.main}</div><h3>KOTO <small>4.1.0</small></h3><p>${t.project}</p>
     <div class="work-links">
       <a href="../koto/index.html" class="inline-link" data-study>${t.open}${icon('open')}</a>
-      ${winBaseURL ? `<a href="${buildDownloadURL(winBaseURL)}" class="inline-link" data-win download="KOTO-4.1.1.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
-      ${apkBaseURL ? `<a href="${buildDownloadURL(apkBaseURL)}" class="inline-link" data-apk download="KOTO-4.1.1.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
+      ${winBaseURL ? `<a href="${buildDownloadURL(winBaseURL)}" class="inline-link" data-win download="KOTO-4.1.2.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
+      ${apkBaseURL ? `<a href="${buildDownloadURL(apkBaseURL)}" class="inline-link" data-apk download="KOTO-4.1.2.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
+      <button type="button" class="inline-link" data-apple-guide>${icon('apple')}${t.dlApple}${icon('open')}</button>
     </div>
     </article><article>
     <div class="eyebrow">${t.sister}</div><h3>KeigoLab <small>${t.keigo}</small></h3><p>${t.keigoDesc}</p>
@@ -345,11 +347,39 @@ function restart(nextMode) {
   chosen=[null,null];
   quiz(true);
 }
+function openAppleModal() {
+  const old = $('apple-modal');
+  if (old) old.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'apple-modal';
+  backdrop.className = 'apple-modal-backdrop';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.innerHTML = `<div class="apple-modal">
+    <button type="button" class="apple-modal-close" data-apple-close aria-label="${t.close}">${icon('close')}</button>
+    <div class="eyebrow">APPLE · PWA</div>
+    <h3>${t.appleTitle}</h3>
+    <p class="apple-modal-lead">${t.appleLead}</p>
+    <ol class="apple-modal-steps">${t.appleSteps.map(([title, desc], i) => `<li><b>${i + 1}</b><div><strong>${title}</strong><p>${desc}</p></div></li>`).join('')}</ol>
+    <div class="apple-modal-actions">
+      <a class="btn primary" href="${studyURL}">${t.appleOpenNow}${icon('open')}</a>
+      <button type="button" class="btn" data-apple-close>${t.close}</button>
+    </div>
+  </div>`;
+  backdrop.addEventListener('click', (ev) => {
+    if (ev.target === backdrop || ev.target.closest('[data-apple-close]')) backdrop.remove();
+  });
+  document.body.appendChild(backdrop);
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('apple-modal')?.remove();
+});
 document.addEventListener('click',event=>{
   const el=event.target.closest('button, a');
   if(!event.target.closest('#nav-toggle') && $('nav').classList.contains('is-open'))menu(false);
   if(!el)return;
   const d=el.dataset;
+  if(d.appleGuide !== undefined) { openAppleModal(); return; }
   if(el.id==='nav-toggle') menu(el.getAttribute('aria-expanded')!=='true');
   if(el.id==='print') window.print();
   if(d.lang && d.lang!==lang) {

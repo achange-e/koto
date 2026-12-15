@@ -452,6 +452,8 @@
     if (window.AndroidShell && typeof window.AndroidShell.setStatusBar === 'function') {
       try { window.AndroidShell.setStatusBar(state.theme === 'dark'); } catch (_) {}
     }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', state.theme === 'dark' ? '#171614' : '#F5F0E6');
   }
 
   function initHeader() {
@@ -2296,6 +2298,22 @@
                 <button class="button" data-check-update>检查更新</button>
               </div>
             </div>
+            ${detectClientPlatform() === 'web' ? `
+            <div class="setting">
+              <span>苹果 / 桌面主屏安装</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="meta-chip">${isStandalonePwa() ? '已安装为独立 App' : '支持 iPhone · iPad · Mac'}</span>
+                <button class="button" data-open-apple-guide>${isStandalonePwa() ? '查看说明' : '添加到主屏幕'}</button>
+              </div>
+            </div>
+            <div class="setting">
+              <span>离线音频缓存（断网可用）</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="pwa-cache-status" id="pwaAudioStatus">${pwaAudioStatusText()}</span>
+                <button class="button" data-pwa-cache="kana" ${pwaCaching ? 'disabled' : ''}>缓存假名音 (114)</button>
+                <button class="button" data-pwa-cache="all" ${pwaCaching ? 'disabled' : ''}>缓存全套 (${DATA.audioManifest?.count || 1599})</button>
+              </div>
+            </div>` : ''}
           </div>
           <div class="card-actions" style="margin-top:18px">
             <button class="button" data-replay-onboard>重看入室引导</button>
@@ -4804,7 +4822,7 @@
         return;
       }
       session.stream = stream;
-      const mimeType = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4']
+      const mimeType = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4']
         .find((type) => MediaRecorder.isTypeSupported?.(type));
       const rec = session.recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
       const chunks = [];
@@ -6084,18 +6102,192 @@
     }
   }
 
+  // ---- Apple / PWA 离线支持与主屏安装引导 ----
+  const APPLE_BANNER_DISMISS_KEY = 'koto_apple_pwa_banner_dismissed';
+  let pwaAudioCachedCount = null;
+  let pwaCaching = false;
+  let pwaCacheProgressText = '';
+
+  function isAppleTouchDevice() {
+    const ua = navigator.userAgent || '';
+    const isIosUa = /iPad|iPhone|iPod/.test(ua);
+    const isIpadOs = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+    return isIosUa || isIpadOs;
+  }
+
+  function isStandalonePwa() {
+    return !!(window.navigator.standalone || window.matchMedia?.('(display-mode: standalone)')?.matches);
+  }
+
+  function pwaAudioStatusText() {
+    const total = DATA.audioManifest?.count || 1599;
+    if (pwaCacheProgressText) return pwaCacheProgressText;
+    if (pwaAudioCachedCount === null) return '播放过的音频会自动离线保存';
+    return '已离线缓存 ' + pwaAudioCachedCount + ' / ' + total + ' 条';
+  }
+
+  function updatePwaStatusUi() {
+    const el = $('#pwaAudioStatus');
+    if (el) el.textContent = pwaAudioStatusText();
+    document.querySelectorAll('[data-pwa-cache]').forEach((b) => { b.disabled = pwaCaching; });
+  }
+
+  function openAppleInstallGuide() {
+    const old = $('#appleGuideOverlay');
+    if (old) old.remove();
+    const isApple = isAppleTouchDevice();
+    const el = document.createElement('div');
+    el.id = 'appleGuideOverlay';
+    el.className = 'apple-guide-overlay';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML =
+      '<div class="apple-guide-modal">' +
+        '<span class="eyebrow">APPLE · PWA 独立应用</span>' +
+        '<h3>添加到' + (isApple ? ' iPhone / iPad 主屏幕' : '苹果设备主屏幕 / 程序坞') + '</h3>' +
+        '<p class="section-sub" style="margin:0">安装后全屏无地址栏、学习记录持久化、支持离线学习与麦克风跟读评分，且永久不过期。</p>' +
+        '<ol class="apple-guide-steps">' +
+          '<li><b>1</b><div><strong>iPhone / iPad（Safari）</strong>：点击屏幕底部的 <strong>分享按钮（方框带向上箭头）</strong>。</div></li>' +
+          '<li><b>2</b><div>向下滑找到并点击 <strong>「添加到主屏幕」</strong>，右上角点 <strong>「添加」</strong> 即可在桌面看到「こと」图标。</div></li>' +
+          '<li><b>3</b><div><strong>Mac（Safari 17+）</strong>：顶部菜单点 <strong>「文件 → 添加到程序坞」</strong>，即可变身独立桌面应用，免系统安全拦截。</div></li>' +
+        '</ol>' +
+        '<div class="card-actions" style="margin-top:16px;justify-content:flex-end">' +
+          '<button type="button" class="button primary" data-close-apple-guide>知道了</button>' +
+        '</div>' +
+      '</div>';
+    el.addEventListener('click', (ev) => {
+      if (ev.target === el || ev.target.closest('[data-close-apple-guide]')) el.remove();
+    });
+    document.body.appendChild(el);
+  }
+
+  function maybeShowApplePwaBanner() {
+    if (detectClientPlatform() !== 'web') return;
+    if (!isAppleTouchDevice() || isStandalonePwa()) return;
+    try { if (localStorage.getItem(APPLE_BANNER_DISMISS_KEY) === '1') return; } catch (_) {}
+    const wrap = $('.content-wrap');
+    if (!wrap || $('#applePwaBanner')) return;
+    const banner = document.createElement('aside');
+    banner.id = 'applePwaBanner';
+    banner.className = 'apple-pwa-banner';
+    banner.innerHTML =
+      '<div class="apple-pwa-banner-text">' +
+        '<strong>添加到主屏幕，像原生 App 一样离线学习</strong>' +
+        '<span>全屏无地址栏 · 支持离线音频与麦克风跟读评分 · 永不过期</span>' +
+      '</div>' +
+      '<div class="apple-pwa-banner-actions">' +
+        '<button type="button" class="button primary" data-open-apple-guide>安装步骤</button>' +
+        '<button type="button" class="text-button" data-dismiss-apple-banner>暂不提示</button>' +
+      '</div>';
+    banner.querySelector('[data-dismiss-apple-banner]')?.addEventListener('click', () => {
+      try { localStorage.setItem(APPLE_BANNER_DISMISS_KEY, '1'); } catch (_) {}
+      banner.remove();
+    });
+    wrap.prepend(banner);
+  }
+
+  function collectAudioUrls(scope) {
+    const unique = [...new Set(Object.values(AUDIO_MAP || {}))];
+    if (scope === 'kana') return unique.filter((u) => String(u).includes('audio/kana/')).map((u) => './' + u.replace(/^\.?\//, ''));
+    return unique.map((u) => './' + u.replace(/^\.?\//, ''));
+  }
+
+  async function triggerPwaAudioCache(scope) {
+    if (pwaCaching) return;
+    if (!('serviceWorker' in navigator)) {
+      toast('当前浏览器不支持离线缓存，请使用 Safari 或 Chrome 打开');
+      return;
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const worker = reg.active || navigator.serviceWorker.controller;
+      if (!worker) {
+        toast('离线引擎正在初始化，请稍候 2 秒后再点');
+        return;
+      }
+      const urls = collectAudioUrls(scope);
+      if (!urls.length) return;
+      pwaCaching = true;
+      pwaCacheProgressText = '正在缓存 0 / ' + urls.length + '…';
+      updatePwaStatusUi();
+      worker.postMessage({ type: 'CACHE_AUDIO_LIST', urls });
+    } catch (_) {
+      pwaCaching = false;
+      pwaCacheProgressText = '';
+      updatePwaStatusUi();
+      toast('离线缓存启动失败，请确认网络已连接');
+    }
+  }
+
+  function initAppleAndPwa() {
+    // Unlock Web Audio on first user touch/click (iOS Safari requirement)
+    const unlockAudio = () => {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          const tmp = new AC();
+          if (tmp.state === 'suspended') tmp.resume().catch(() => {});
+          setTimeout(() => { try { tmp.close(); } catch (_) {} }, 200);
+        }
+      } catch (_) {}
+      window.removeEventListener('touchstart', unlockAudio, true);
+      window.removeEventListener('pointerdown', unlockAudio, true);
+    };
+    window.addEventListener('touchstart', unlockAudio, { capture: true, passive: true });
+    window.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+
+    // Register Service Worker only on HTTP(S), never on file:// Android/Windows shells
+    const canSw = detectClientPlatform() === 'web'
+      && 'serviceWorker' in navigator
+      && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    if (canSw) {
+      navigator.serviceWorker.addEventListener('message', (ev) => {
+        const msg = ev.data || {};
+        if (msg.type === 'AUDIO_CACHE_STATUS') {
+          pwaAudioCachedCount = Number(msg.count) || 0;
+          updatePwaStatusUi();
+        } else if (msg.type === 'CACHE_AUDIO_PROGRESS') {
+          pwaAudioCachedCount = Number(msg.cachedCount) || pwaAudioCachedCount;
+          if (msg.finished) {
+            pwaCaching = false;
+            pwaCacheProgressText = '';
+            updatePwaStatusUi();
+            toast('离线音频缓存完成（已缓存 ' + pwaAudioCachedCount + ' 条）');
+          } else {
+            pwaCacheProgressText = '正在缓存 ' + msg.done + ' / ' + msg.total + '…';
+            updatePwaStatusUi();
+          }
+        }
+      });
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then((reg) => {
+          const w = reg.active || navigator.serviceWorker.controller;
+          if (w) w.postMessage({ type: 'GET_AUDIO_CACHE_STATUS' });
+          else navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: 'GET_AUDIO_CACHE_STATUS' })).catch(() => {});
+        })
+        .catch(() => {});
+    }
+
+    maybeShowApplePwaBanner();
+  }
+
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-check-update]');
     if (btn) checkAppUpdate(true);
+    if (e.target.closest('[data-open-apple-guide]')) openAppleInstallGuide();
+    const cacheBtn = e.target.closest('[data-pwa-cache]');
+    if (cacheBtn) triggerPwaAudioCache(cacheBtn.dataset.pwaCache);
   });
 
   window.__kotoCheckUpdate = checkAppUpdate;
+  window.__kotoOpenAppleGuide = openAppleInstallGuide;
 
   installSfx();
   initHeader();
   renderAll();
   startOnboardingIfNeeded();
   initDesktopBridge();
+  initAppleAndPwa();
   setTimeout(() => checkAppUpdate(false), 2500);
 })();
 

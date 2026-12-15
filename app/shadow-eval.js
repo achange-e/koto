@@ -512,8 +512,22 @@
     });
   }
 
+  function decodeAudioDataCompat(ctx, arrayBuffer) {
+    const copy = arrayBuffer.slice(0);
+    return new Promise((resolve, reject) => {
+      try {
+        const ret = ctx.decodeAudioData(copy, resolve, reject);
+        if (ret && typeof ret.then === 'function') {
+          ret.then(resolve, reject);
+        }
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
   async function decodeToMonoPcm(ctx, arrayBuffer) {
-    const audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    const audioBuffer = await decodeAudioDataCompat(ctx, arrayBuffer);
     const channels = audioBuffer.numberOfChannels;
     const len = audioBuffer.length;
     if (channels === 1) {

@@ -92,6 +92,20 @@ html[lang=en] #intro { max-width:52% }
 .dl-routes button:hover { color:var(--accent) }
 .dl-routes button[aria-pressed=true] { color:var(--accent); font-weight:600 }
 .dl-routes button[aria-pressed=true]:after { content:""; position:absolute; left:0; right:0; bottom:0; border-bottom:1.5px solid currentColor }
+.dl-apple { cursor:pointer; text-align:left }
+.apple-modal-backdrop { position:fixed; inset:0; z-index:90; display:grid; place-items:center; padding:18px; background:rgba(24,20,16,.52); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px) }
+.apple-modal { position:relative; width:100%; max-width:480px; max-height:calc(100dvh - 36px); overflow:auto; padding:26px 24px 22px; border:1px solid var(--rule); border-radius:8px; background:var(--paper); color:var(--ink); box-shadow:0 24px 60px rgba(0,0,0,.25) }
+.apple-modal-close { position:absolute; top:14px; right:14px; width:34px; height:34px; display:grid; place-items:center; border-radius:4px; color:var(--muted) }
+.apple-modal-close:hover { color:var(--accent); background:var(--surface) }
+.apple-modal h3 { margin:10px 0 8px; font-size:22px; line-height:1.35 }
+.apple-modal-lead { margin:0; font-size:13.5px; line-height:1.7; color:var(--muted) }
+.apple-modal-steps { list-style:none; margin:16px 0 0; padding:0; display:grid; gap:10px }
+.apple-modal-steps li { display:grid; grid-template-columns:26px minmax(0,1fr); gap:10px; align-items:start; padding:11px 12px; border:1px solid var(--line); border-radius:6px; background:var(--surface) }
+.apple-modal-steps li b { display:grid; place-items:center; width:24px; height:24px; border-radius:99px; background:var(--paper); border:1px solid var(--accent); color:var(--accent); font:600 12px/1 var(--mono) }
+.apple-modal-steps li strong { display:block; font-size:13.5px; margin-bottom:2px }
+.apple-modal-steps li p { margin:0; font-size:12.5px; line-height:1.6; color:var(--muted) }
+.apple-modal-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px }
+.apple-modal-actions .btn { min-height:44px; font-size:14px; padding:0 18px; flex:1 1 auto }
 .inscription { position:absolute; top:5%; right:10%; writing-mode:vertical-rl; font:600 clamp(11px,1vw,15px)/1.2 var(--serif-ja); letter-spacing:.15em; display:flex; align-items:center; gap:8px }
 .inscription span { padding-block:4px }
 .seal { line-height:1.28 }
@@ -366,6 +380,7 @@ details p { margin-top:12px; font-size:15px }
   .hero-actions .btn { min-height:46px; min-width:auto; font-size:14px; flex:1 1 auto; padding:0 8px; gap:8px }
   .hero-downloads { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:10px; gap:8px; max-width:390px }
   .dl-btn { width:100%; padding:7px 10px; min-height:44px; gap:7px }
+  .dl-apple { grid-column:1 / -1 }
   .dl-btn b { font-size:12.5px }
   .dl-btn small { font-size:10.5px }
   .dl-btn .dl-arrow { margin-left:auto; width:.85em; height:.85em }

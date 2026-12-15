@@ -16,6 +16,7 @@
 
 - **Windows Desktop (`KOTO-4.1.2.exe`, 27.0 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.2/KOTO-4.1.2.exe) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.1.2/KOTO-4.1.2.exe)
 - **Android Mobile (`KOTO-4.1.2.apk`, 26.2 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.1.2/KOTO-4.1.2.apk) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.1.2/KOTO-4.1.2.apk)
+- **Apple Devices (iPhone / iPad / Mac · 离线 PWA)**：Safari 打开 [在线书房](https://achange-e.github.io/koto/app/) →「添加到主屏幕 / 添加到程序坞」，支持全屏无地址栏、离线音频缓存与麦克风跟读评分，永久不过期。
 
 ## Portfolio One-Page Summaries (A4 PDF)
 
