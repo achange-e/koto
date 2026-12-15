@@ -1,0 +1,22 @@
+name: Supabase Keepalive
+
+on:
+  schedule:
+    - cron: '17 3 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping KOTO Supabase RPC
+        run: |
+          res=$(curl -sS -w "\n%{http_code}" -X POST \
+            "https://ctnidbpznpmuyvpcyfsq.supabase.co/rest/v1/rpc/koto_ping" \
+            -H "apikey: sb_publishable_q7YIZdPTbufxlDXpxROrcQ_CnYyv7y5" \
+            -H "Authorization: Bearer sb_publishable_q7YIZdPTbufxlDXpxROrcQ_CnYyv7y5" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+          echo "$res"
+          code=$(echo "$res" | tail -n1)
+          test "$code" -eq 200
