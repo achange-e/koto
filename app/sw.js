@@ -1,4 +1,4 @@
-const APP_CACHE = 'koto-app-v4.1.2-b414';
+const APP_CACHE = 'koto-app-v4.1.2-b414-pwa2';
 const AUDIO_CACHE = 'koto-audio-v1';
 
 const CORE_ASSETS = [
@@ -28,8 +28,12 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(APP_CACHE)
       .then((cache) => cache.addAll(CORE_ASSETS))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
+      .then(() => {
+        if (!self.registration || !self.registration.active) return self.skipWaiting();
+      })
+      .catch(() => {
+        if (!self.registration || !self.registration.active) return self.skipWaiting();
+      })
   );
 });
 

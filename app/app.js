@@ -6028,31 +6028,66 @@
     if (old) old.remove();
   }
 
+  let pwaSwReg = null;
+  let pwaReloading = false;
+
+  async function applyPwaUpdate() {
+    if (pwaReloading) return;
+    pwaReloading = true;
+    toast('正在切换到最新版本…');
+    try {
+      const reg = pwaSwReg || (await navigator.serviceWorker?.getRegistration?.('./'));
+      if (reg && reg.waiting) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          location.reload();
+        }, { once: true });
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((k) => k.startsWith('koto-app-')).map((k) => caches.delete(k)));
+      }
+    } catch (_) {}
+    location.reload();
+  }
+
   function renderUpdateBanner(info) {
     const wrap = $('.content-wrap');
     if (!wrap || !info) return;
     removeUpdateBanner();
+    const isPwa = info.mode === 'pwa';
     const banner = document.createElement('aside');
     banner.id = 'kotoUpdateBanner';
     banner.className = 'update-banner';
     banner.setAttribute('role', 'status');
+    const title = isPwa
+      ? (info.version ? 'KOTO v' + esc(info.version) + ' 新版本已就绪' : 'KOTO 新版本已就绪')
+      : ('KOTO v' + esc(info.version) + ' 已发布' + (info.size ? ' · ' + esc(info.size) : ''));
+    const note = info.notes || (isPwa ? '点击立即刷新即可生效，学习记录与已缓存音频均不受影响。' : '');
     banner.innerHTML =
       '<div class="update-banner-main">' +
         '<div class="update-banner-head">' +
           '<span class="update-banner-tag">新版本</span>' +
-          '<strong>KOTO v' + esc(info.version) + ' 已发布' + (info.size ? ' · ' + esc(info.size) : '') + '</strong>' +
+          '<strong>' + title + '</strong>' +
         '</div>' +
-        (info.notes ? '<p class="update-banner-note">' + esc(info.notes) + '</p>' : '') +
+        (note ? '<p class="update-banner-note">' + esc(note) + '</p>' : '') +
       '</div>' +
       '<div class="update-banner-actions">' +
-        (info.url ? '<button type="button" class="button primary" data-update-download>下载新版</button>' : '') +
-        (info.page ? '<button type="button" class="button" data-update-page>打开下载页</button>' : '') +
-        '<button type="button" class="text-button update-banner-dismiss" data-update-dismiss>暂不提醒</button>' +
+        (isPwa
+          ? '<button type="button" class="button primary" data-update-reload>立即刷新更新</button>'
+          : ((info.url ? '<button type="button" class="button primary" data-update-download>下载新版</button>' : '') +
+             (info.page ? '<button type="button" class="button" data-update-page>打开下载页</button>' : ''))) +
+        '<button type="button" class="text-button update-banner-dismiss" data-update-dismiss>' + (isPwa ? '稍后' : '暂不提醒') + '</button>' +
       '</div>';
+    banner.querySelector('[data-update-reload]')?.addEventListener('click', () => applyPwaUpdate());
     banner.querySelector('[data-update-download]')?.addEventListener('click', () => openExternalUrl(info.url));
     banner.querySelector('[data-update-page]')?.addEventListener('click', () => openExternalUrl(info.page));
     banner.querySelector('[data-update-dismiss]')?.addEventListener('click', () => {
-      try { localStorage.setItem(UPDATE_DISMISS_KEY, String(info.build)); } catch (_) {}
+      if (!isPwa && info.build) {
+        try { localStorage.setItem(UPDATE_DISMISS_KEY, String(info.build)); } catch (_) {}
+      }
       removeUpdateBanner();
     });
     wrap.prepend(banner);
@@ -6061,11 +6096,18 @@
   async function checkAppUpdate(manual = false) {
     if (updateChecking) return;
     const platform = detectClientPlatform();
-    if (!manual && platform === 'web') return;
     updateChecking = true;
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
+      if (platform === 'web' && pwaSwReg) {
+        try { await pwaSwReg.update(); } catch (_) {}
+        if (pwaSwReg.waiting) {
+          renderUpdateBanner({ mode: 'pwa' });
+          if (manual) toast('发现新版本，点击顶部「立即刷新更新」即可生效');
+          return;
+        }
+      }
       const res = await fetch(UPDATE_MANIFEST_URL + '?t=' + Date.now(), {
         cache: 'no-store',
         signal: controller ? controller.signal : undefined
@@ -6080,14 +6122,23 @@
         let dismissed = 0;
         try { dismissed = Number(localStorage.getItem(UPDATE_DISMISS_KEY)) || 0; } catch (_) {}
         if (manual || dismissed < remoteBuild) {
-          renderUpdateBanner({
-            version: remoteVersion,
-            build: remoteBuild,
-            size: target.size || '',
-            notes: target.notes || manifest.notes || '',
-            url: target.url || manifest.url || 'https://achange-e.github.io/koto/',
-            page: target.page || manifest.page || 'https://achange-e.github.io/koto/'
-          });
+          if (platform === 'web') {
+            renderUpdateBanner({
+              mode: 'pwa',
+              version: remoteVersion,
+              build: remoteBuild,
+              notes: manifest.notes || ''
+            });
+          } else {
+            renderUpdateBanner({
+              version: remoteVersion,
+              build: remoteBuild,
+              size: target.size || '',
+              notes: target.notes || manifest.notes || '',
+              url: target.url || manifest.url || 'https://achange-e.github.io/koto/',
+              page: target.page || manifest.page || 'https://achange-e.github.io/koto/'
+            });
+          }
           if (manual) toast('发现新版本 KOTO v' + remoteVersion);
         }
       } else if (manual) {
@@ -6261,6 +6312,19 @@
       });
       navigator.serviceWorker.register('./sw.js', { scope: './' })
         .then((reg) => {
+          pwaSwReg = reg;
+          if (reg.waiting) {
+            renderUpdateBanner({ mode: 'pwa' });
+          }
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                renderUpdateBanner({ mode: 'pwa' });
+              }
+            });
+          });
           const w = reg.active || navigator.serviceWorker.controller;
           if (w) w.postMessage({ type: 'GET_AUDIO_CACHE_STATUS' });
           else navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: 'GET_AUDIO_CACHE_STATUS' })).catch(() => {});
