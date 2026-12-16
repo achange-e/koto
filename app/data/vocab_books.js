@@ -2590,7 +2590,7 @@ window.KOTO_DATA.vocabBooks = {
       "kanji": "原因",
       "kana": "げんいん",
       "rubyHtml": "<ruby>原因<rt>げんいん</rt></ruby>",
-      "romaji": "genin",
+      "romaji": "gen'in",
       "morae": [
         "げ",
         "ん",
@@ -3000,7 +3000,7 @@ window.KOTO_DATA.vocabBooks = {
       "kanji": "範囲",
       "kana": "はんい",
       "rubyHtml": "<ruby>範囲<rt>はんい</rt></ruby>",
-      "romaji": "hani",
+      "romaji": "han'i",
       "morae": [
         "は",
         "ん",
@@ -6750,7 +6750,7 @@ window.KOTO_DATA.vocabBooks = {
       "kanji": "店員",
       "kana": "てんいん",
       "rubyHtml": "<ruby>店員<rt>てんいん</rt></ruby>",
-      "romaji": "tenin",
+      "romaji": "ten'in",
       "morae": [
         "て",
         "ん",
@@ -7245,7 +7245,7 @@ window.KOTO_DATA.vocabBooks = {
         "へ",
         "た"
       ],
-      "pitch": 0,
+      "pitch": 2,
       "pos": "ナ形",
       "meaning": "不擅长的；笨拙的",
       "chineseBridge": "下手与上手相对，手艺不熟练就是下手。",
@@ -8703,7 +8703,7 @@ window.KOTO_DATA.vocabBooks = {
       "kanji": "運用",
       "kana": "うんよう",
       "rubyHtml": "<ruby>運用<rt>うんよう</rt></ruby>",
-      "romaji": "unyou",
+      "romaji": "un'you",
       "morae": [
         "う",
         "ん",
@@ -8729,7 +8729,7 @@ window.KOTO_DATA.vocabBooks = {
       "kanji": "運営",
       "kana": "うんえい",
       "rubyHtml": "<ruby>運営<rt>うんえい</rt></ruby>",
-      "romaji": "unei",
+      "romaji": "un'ei",
       "morae": [
         "う",
         "ん",
@@ -9601,7 +9601,7 @@ window.KOTO_DATA.vocabBooks = {
       "kanji": "分野",
       "kana": "ぶんや",
       "rubyHtml": "<ruby>分野<rt>ぶんや</rt></ruby>",
-      "romaji": "bunya",
+      "romaji": "bun'ya",
       "morae": [
         "ぶ",
         "ん",
@@ -9709,7 +9709,7 @@ window.KOTO_DATA.vocabBooks = {
         "ん",
         "きょ"
       ],
-      "pitch": 0,
+      "pitch": 1,
       "pos": "名",
       "meaning": "根据、依据",
       "chineseBridge": "根拠指支持判断或主张的依据和理由。",
@@ -10832,7 +10832,7 @@ window.KOTO_DATA.vocabBooks = {
       "kanji": "安易",
       "kana": "あんい",
       "rubyHtml": "<ruby>安易<rt>あんい</rt></ruby>",
-      "romaji": "ani",
+      "romaji": "an'i",
       "morae": [
         "あ",
         "ん",
@@ -11557,7 +11557,7 @@ window.KOTO_DATA.vocabBooks = {
       "kanji": "勘案",
       "kana": "かんあん",
       "rubyHtml": "<ruby>勘案<rt>かんあん</rt></ruby>",
-      "romaji": "kanan",
+      "romaji": "kan'an",
       "morae": [
         "か",
         "ん",
@@ -12280,7 +12280,7 @@ window.KOTO_DATA.vocabBooks = {
         "へ",
         "た"
       ],
-      "pitch": 1,
+      "pitch": 2,
       "pos": "形容動詞",
       "meaning": "不擅长；笨拙",
       "chineseBridge": "中文下手可指开始着手，日语へた是技艺不佳",

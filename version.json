@@ -1,8 +1,8 @@
 {
-  "version": "4.2.0",
-  "build": 420,
-  "released": "2026-12-15",
-  "notes": "重磅新增「云端账号与四端智能合并同步」（書房 → 偏好与数据）：支持用户名或邮箱秒注册/登录，公司电脑、家用电脑、安卓与苹果端自动智能合并已背单词与复习进度，绝不互相覆盖。",
+  "version": "4.2.1",
+  "build": 421,
+  "released": "2026-12-16",
+  "notes": "重磅音频与体验升级：全库 7,775 词（N5–N1 全部单词）与 30 篇分级阅读 391 句 100% 统一为原装七海离线发音（8,421 条 MP3），彻底根治 一昨年/お姉さん/開く/私(わたくし) 等读音与假名不符问题；新增「4 选 3 自由每日朱印」不再强迫刷五十音；隐藏未核实占位音调；升级极简「意见反馈」入口。",
   "android": {
     "version": "4.2.0",
     "build": 420,
@@ -11,10 +11,10 @@
     "page": "https://achange-e.github.io/koto/"
   },
   "windows": {
-    "version": "4.2.0",
-    "build": 420,
-    "size": "27.2 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.0/KOTO-4.2.0.exe",
+    "version": "4.2.1",
+    "build": 421,
+    "size": "51.1 MB",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.1/KOTO-4.2.1.exe",
     "page": "https://achange-e.github.io/koto/"
   }
 }

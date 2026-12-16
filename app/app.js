@@ -54,10 +54,10 @@
     sound: true,
     xp: 0,
     onboarded: false,
-    quests: { date: '', k1: false, k2: false, k3: false },
+    quests: { date: '', k1: false, k2: false, k3: false, k4: false, sealed: false },
     achievements: [],
     examBest: {},
-    todayQuestProgress: { kana: 0, vocab: 0, grammar: 0 },
+    todayQuestProgress: { kana: 0, vocab: 0, grammar: 0, reading: 0 },
     furigana: 'always',
     speechRate: 1,
     freeJump: false,
@@ -500,7 +500,7 @@
     const out = [];
     for (let i = 0; i < s.length; i++) {
       const ch = s[i], nx = s[i + 1];
-      if (nx && /[ゃゅょぁぃぅぇぉャュョァィゥェォ]/.test(nx)) {
+      if (nx && /[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]/.test(nx)) {
         out.push(ch + nx);
         i++;
       } else {
@@ -571,10 +571,8 @@
   }
 
   function fallbackSpeech(request) {
-    const { clean, rawKana, rate, id, onEnded } = request;
+    const { id } = request;
     if (id !== speechRequestId) return;
-    const parts = sequenceFromOffline(rawKana || clean);
-    if (parts) { playSequence(parts, rate, onEnded); return; }
     const synth = window.speechSynthesis;
     if (speakWithJaVoice(request)) return;
     const unavailable = () => toast('当前设备无日语语音包且未联网，核心课程离线音频仍可正常播放');
@@ -599,44 +597,15 @@
     if (!playOffline(url, request.rate, failed, { onEnded: request.onEnded })) failed();
   }
 
-  const HAS_KANJI_RE = /[\u4e00-\u9faf\u3400-\u4dbf]/;
-  const KANA_TO_TTS_KANJI = (() => {
-    const map = Object.create(null);
-    const conflict = Object.create(null);
-    for (let i = 0; i < ALL_WORDS.length; i++) {
-      const w = ALL_WORDS[i];
-      const kana = String(w?.kana || '').trim();
-      const kanji = String(w?.kanji || '').trim();
-      if (!kana || !kanji || !HAS_KANJI_RE.test(kanji)) continue;
-      if (conflict[kana]) continue;
-      if (map[kana] && map[kana] !== kanji) {
-        delete map[kana];
-        conflict[kana] = true;
-      } else {
-        map[kana] = kanji;
-      }
-    }
-    return map;
-  })();
-  const SAFE_KANA_TTS_FALLBACK = {
-    'はし': '箸',
-    'へそ': '臍'
+  const KANA_TTS_OVERRIDES = {
+    'こんにちは': 'コンニチワ', 'こんばんは': 'コンバンワ', 'それでは': 'ソレデワ',
+    'では': 'デワ', 'または': 'マタワ', 'あるいは': 'アルイワ',
+    'じつは': 'ジツワ', 'ひいては': 'ヒイテワ', 'もしくは': 'モシクワ',
+    'きをつける': 'キオツケル', 'やむをえない': 'ヤムオエナイ'
   };
-  function wordTtsHint(w) {
-    if (!w) return '';
-    const kanji = String(w.kanji || '').trim();
-    if (HAS_KANJI_RE.test(kanji)) return kanji;
-    const kana = String(w.kana || '').trim();
-    if (kana === 'はし' && /筷/.test(String(w.meaning || ''))) return '箸';
-    return SAFE_KANA_TTS_FALLBACK[kana] || kana;
-  }
-  function resolveOnlineTtsText(clean, ttsText) {
-    const hint = String(ttsText || '').replace(/<[^>]*>/g, '').trim();
-    if (hint && HAS_KANJI_RE.test(hint)) return hint;
-    if (HAS_KANJI_RE.test(clean)) return clean;
-    if (Object.prototype.hasOwnProperty.call(KANA_TO_TTS_KANJI, clean)) return KANA_TO_TTS_KANJI[clean];
-    if (Object.prototype.hasOwnProperty.call(SAFE_KANA_TTS_FALLBACK, clean)) return SAFE_KANA_TTS_FALLBACK[clean];
-    return clean;
+  function resolveOnlineTtsText(clean) {
+    if (!/^[ぁ-ゖー]+$/.test(clean)) return clean;
+    return KANA_TTS_OVERRIDES[clean] || clean.replace(/[ぁ-ゖ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
   }
 
   function playOnlineTtsCascade(onlineText, request) {
@@ -656,18 +625,19 @@
     tryNext();
   }
 
-  function speakJapanese(text, { rate = state.speechRate, moraSplit, onEnded, skipOffline, skipBridge, ttsText } = {}) {
+  function speakJapanese(text, { rate = state.speechRate, moraSplit, onEnded, skipOffline, skipBridge } = {}) {
     if (!text) return;
     const clean = String(text).replace(/<[^>]*>/g, '').trim();
     if (!clean) return;
     if (shadowCapture) { toast('请先停止跟读录音，再播放原声'); return; }
     stopAudio();
-    const onlineText = resolveOnlineTtsText(clean, ttsText);
-    const request = { clean: onlineText, rawKana: clean, rate, id: speechRequestId, onEnded };
-    const parts = moraSplit ? sequenceFromOffline(clean) : null;
+    const parts = moraSplit === true ? sequenceFromOffline(clean) : null;
     if (parts) { playSequence(parts, rate, onEnded); return; }
+    const id = speechRequestId;
     const missing = () => {
-      if (request.id !== speechRequestId) return;
+      if (id !== speechRequestId) return;
+      const onlineText = resolveOnlineTtsText(clean);
+      const request = { clean: onlineText, rawKana: clean, rate, id, onEnded };
       if (!skipBridge && window.chrome?.webview) {
         pendingTtsRequest = request;
         try { window.chrome.webview.postMessage('TTS:' + request.id + '|' + onlineText); return; }
@@ -682,13 +652,27 @@
       }
       playOnlineTtsCascade(onlineText, request);
     };
-    if (skipOffline || (!playOffline(clean, rate, missing, { onEnded }) && (onlineText === clean || !playOffline(onlineText, rate, missing, { onEnded })))) missing();
+    if (skipOffline || !playOffline(clean, rate, missing, { onEnded })) missing();
   }
   // 保留页面外部调用的参数顺序。
   window.speakJapanese = (text, rate, moraSplit, skipOffline, skipBridge) =>
     speakJapanese(text, { rate: Number(rate) || state.speechRate, moraSplit, skipOffline, skipBridge });
 
   // ===== Tokyo Pitch Accent SVG Renderer =====
+  function hasVerifiedPitch(w) {
+    if (String(w?.id || '').startsWith('openjlpt-') && w.pitchVerified !== true) return false;
+    return Number.isInteger(w?.pitch) && w.pitch >= 0;
+  }
+
+  function renderWordPitch(w) {
+    return hasVerifiedPitch(w) ? renderPitchSvg(w.morae, w.pitch)
+      : '<div class="pitch-pending section-sub">音调待核实 · 请以七海原声为准</div>';
+  }
+
+  function wordShadowToolbar(w) {
+    return shadowToolbar(w.kana, { kana: w.kana, pitch: hasVerifiedPitch(w) ? w.pitch : null });
+  }
+
   function renderPitchSvg(morae, pitchVal) {
     const arr = Array.isArray(morae) && morae.length ? morae : ['あ'];
     const n = arr.length;
@@ -1345,14 +1329,14 @@
       <article class="card word-card">
         <div class="word-top">
           <div>
-            <div class="word-title-line"><h3>${w.rubyHtml || esc(w.kanji)}</h3><button class="word-speak-button" data-speak="${esc(w.kana)}" data-speak-tts="${esc(wordTtsHint(w))}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
+            <div class="word-title-line"><h3>${w.rubyHtml || esc(w.kanji)}</h3><button class="word-speak-button" data-speak="${esc(w.kana)}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
             <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)} · ${esc(w.pos || '')}</div>
           </div>
           <span class="level-tag">${w.isFalseFriend ? '伪朋友' : esc(w.level)}</span>
         </div>
         <p class="word-meaning">${esc(w.meaning)}</p>
         <p class="bridge-note">${esc(w.chineseBridge)}</p>
-        ${renderPitchSvg(w.morae, w.pitch)}
+        ${renderWordPitch(w)}
         ${w.example ? `
           <div class="example">
             <div class="ex-jp">${w.example.rubyHtml || esc(w.example.jp)}</div>
@@ -1360,8 +1344,8 @@
           </div>
         ` : ''}
         <div class="card-actions">
-          <button class="button" data-speak="${esc(w.kana)}" data-speak-tts="${esc(wordTtsHint(w))}">🔊 朗读</button>
-          ${shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch })}
+          <button class="button" data-speak="${esc(w.kana)}">🔊 朗读</button>
+          ${wordShadowToolbar(w)}
           ${w.example ? `<button class="button" data-speak="${esc(w.example.jp)}">🔊 例句</button>` : ''}
           <button class="button ${inSrs ? 'matsu' : ''}" data-add-srs="${esc(w.id)}">${inSrs ? (learned ? '已背 · 在复习' : '已在复习') : '加入复习'}</button>
         </div>
@@ -1776,7 +1760,7 @@
               ${reviewState.flipped ? `
                 <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)}</div>
                 <p class="word-meaning">${esc(w.meaning)}</p>
-                ${renderPitchSvg(w.morae, w.pitch)}
+                ${renderWordPitch(w)}
                 <p class="bridge-note">中文汉字桥接：${esc(w.chineseBridge)}</p>
                 ${w.example ? `
                   <div class="example vocab-example">
@@ -1787,9 +1771,9 @@
                 ` : ''}
               ` : '<p class="meaning">看字形先回忆读音和意思，再翻卡自测</p>'}
               <div class="flash-actions">
-                <button class="button" data-speak="${esc(w.kana)}" data-speak-tts="${esc(wordTtsHint(w))}">🔊 标准朗读</button>
+                <button class="button" data-speak="${esc(w.kana)}">🔊 标准朗读</button>
                 <button class="button" data-speak="${esc(w.kana)}" data-slow data-split>分拍慢读</button>
-                ${reviewState.flipped ? shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch }) : ''}
+                ${reviewState.flipped ? wordShadowToolbar(w) : ''}
                 ${slayWordButton(w)}
                 ${!reviewState.flipped ? '<button class="button primary" data-flip>显示答案　Space</button>' : ''}
               </div>
@@ -2796,7 +2780,7 @@
                   ${item.chineseBridge ? esc(item.chineseBridge) : ''}
                   ${item.example?.jp ? ` · 例：${esc(item.example.jp)}（${esc(item.example.zh || '')}）` : ''}
                 </p>
-                ${shadowToolbar(item.kana, { kana: item.kana, pitch: item.pitch })}
+                ${wordShadowToolbar(item)}
               </div>
               <div class="endless-fb-actions">
                 <button class="button" data-speak="${esc(item.kana)}">🔊 读单词</button>
@@ -2987,7 +2971,7 @@
               <button class="listen-button" data-speak="${esc(q.audio)}">◉</button>
               <div class="quiz-audio-actions" style="justify-content:center">
                 <button class="button" data-speak="${esc(q.audio)}">🔊 再听一遍 (R)</button>
-                <button class="button" data-speak="${esc(q.audio)}" data-slow data-split>慢速朗读</button>
+                <button class="button" data-speak="${esc(q.audio)}" data-slow>慢速朗读</button>
               </div>
             </div>
           ` : `
@@ -3312,7 +3296,7 @@
         </div>
         <div class="card-actions">
           <button class="button" data-speak="${esc(x.hira)}">🔊 发音</button>
-          <button class="button" data-speak="${esc(x.hira)}" data-slow data-split>慢速听音</button>
+          <button class="button" data-speak="${esc(x.hira)}" data-slow>慢速听音</button>
           <button class="button primary" data-knext>${isLast ? '都认得了，开始纯假名小测 →' : '下一个假名 →'}</button>
         </div>
       </article>
@@ -3332,7 +3316,7 @@
         <span class="eyebrow">逐词精认 · 认词 ${room.studyIndex + 1} / ${list.length}</span>
         <div class="vocab-word-heading"><h2 class="vocab-word-title">${w.rubyHtml || esc(w.kanji)}</h2><button class="word-speak-button word-speak-button-large" data-speak="${esc(w.kana)}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
         <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)} · ${esc(w.pos || '')}</div>
-        ${renderPitchSvg(w.morae, w.pitch)}
+        ${renderWordPitch(w)}
         <p class="word-meaning">${esc(w.meaning)}</p>
         <p class="bridge-note">中文汉字桥接：${esc(w.chineseBridge)}</p>
         ${w.example ? `
@@ -3343,9 +3327,9 @@
           </div>
         ` : ''}
         <div class="card-actions">
-          <button class="button" data-speak="${esc(w.kana)}" data-speak-tts="${esc(wordTtsHint(w))}">🔊 标准朗读</button>
+          <button class="button" data-speak="${esc(w.kana)}">🔊 标准朗读</button>
           <button class="button" data-speak="${esc(w.kana)}" data-slow data-split>分拍慢读</button>
-          ${shadowToolbar(w.kana, { kana: w.kana, pitch: w.pitch })}
+          ${wordShadowToolbar(w)}
           ${room.finished ? '' : slayWordButton(w)}
           <button class="button primary" data-vnext>${isLast ? '全部认完，开始当场自测 →' : '认得了，下一个 →'}</button>
         </div>
@@ -3363,7 +3347,7 @@
           <article class="card pre-vocab">
             <h3>${v.rubyHtml || esc(v.kanji)}</h3>
             <p>${esc(v.kana)} · ${esc(v.meaning)}</p>
-            ${renderPitchSvg(v.morae, v.pitch)}
+            ${renderWordPitch(v)}
             <p class="bridge-note">${esc(v.bridge || '')}</p>
             <button class="button" data-speak="${esc(v.kana)}">🔊 点读</button>
           </article>
@@ -3558,7 +3542,7 @@
         <button class="listen-button" data-speak="${esc(q.audio)}">◉</button>
         <div class="quiz-audio-actions" style="justify-content:center">
           <button class="button" data-speak="${esc(q.audio)}">🔊 标准朗读</button>
-          <button class="button" data-speak="${esc(q.audio)}" data-slow data-split>慢速朗读</button>
+          <button class="button" data-speak="${esc(q.audio)}" data-slow>慢速朗读</button>
         </div>
       `;
     } else if (q.type === 'cloze') {
@@ -3655,7 +3639,7 @@
         ${correctOrderLine}
         <div class="card-actions" style="margin-top:10px">
           ${q.audio ? `<button class="button" data-speak="${esc(q.audio)}">🔊 听发音</button>` : ''}
-          ${room.kind === 'vocab' && q.word ? shadowToolbar(q.word.kana, { kana: q.word.kana, pitch: q.word.pitch }) : ''}
+          ${room.kind === 'vocab' && q.word ? wordShadowToolbar(q.word) : ''}
           <button class="button primary" data-nextq>${isLastQ ? '完成并盖朱印 →' : '下一题 →'}</button>
         </div>
       </div>`;
@@ -3914,9 +3898,9 @@
       speakBtn._speakUiTimer = setTimeout(() => speakBtn.classList.remove('is-speaking'), 900);
       speakJapanese(speakBtn.dataset.speak, {
         rate: speakBtn.hasAttribute('data-slow') ? 0.7 : state.speechRate,
-        moraSplit: speakBtn.hasAttribute('data-split'),
-        ttsText: speakBtn.dataset.speakTts || ''
+        moraSplit: speakBtn.hasAttribute('data-split')
       });
+      if (!shadowCapture && speakBtn.matches('.reading-jp, .reading-slow')) bumpQuest('reading', 1);
       return;
     }
 
@@ -4231,8 +4215,8 @@
           kanaDone: [], grammarDone: [], vocabDone: [], srs: {}, kanaStats: {},
           slainWords: {},
           achievements: [], examBest: {},
-          quests: { date: '', k1: false, k2: false, k3: false },
-          todayQuestProgress: { kana: 0, vocab: 0, grammar: 0 },
+          quests: { date: '', k1: false, k2: false, k3: false, k4: false, sealed: false },
+          todayQuestProgress: { kana: 0, vocab: 0, grammar: 0, reading: 0 },
           endlessCfg: { ...DEFAULTS.endlessCfg, customRows: [...DEFAULTS.endlessCfg.customRows], customKana: [...DEFAULTS.endlessCfg.customKana] }
         };
         save(); renderAll(); toast('全部进度已重置');
@@ -4803,6 +4787,7 @@
         shadowClips.set(session.bar, url);
         endShadowCapture(session);
         runShadowEvaluation(session.bar, clip, url);
+        bumpQuest('reading', 1);
       } catch (_) {
         endShadowCapture(session, '无法生成录音，请重试。');
       }
@@ -4905,6 +4890,7 @@
           shadowClips.set(bar, url);
           endShadowCapture(session);
           runShadowEvaluation(bar, clip, url);
+          bumpQuest('reading', 1);
         } catch (_) { endShadowCapture(session, '无法生成录音，请重试。'); }
       };
       rec.start();
@@ -5189,20 +5175,38 @@
     renderTinyStatus();
   }
 
-  // ---- 每日三枚朱印微任务 ----
+  // ---- 每日朱印 · 四选三 ----
   const QUESTS = [
     { key: 'k1', title: '五十音刷题 15 题', desc: '无限刷或逐行精学均可', goal: 15, xp: 30, field: 'kana' },
     { key: 'k2', title: '背 1 组词 / 复习 5 卡', desc: '词书背新词或 SM-2 复习', goal: 5, xp: 40, field: 'vocab' },
-    { key: 'k3', title: '学 1 节语法 / 1 次模考', desc: '三步语法课或 JLPT 模拟卷', goal: 1, xp: 50, field: 'grammar' }
+    { key: 'k3', title: '学 1 节语法 / 1 次模考', desc: '三步语法课或 JLPT 模拟卷', goal: 1, xp: 50, field: 'grammar' },
+    { key: 'k4', title: '分级阅读 / 跟读 3 次', desc: '点读分级阅读句或完成跟读录音', goal: 3, xp: 40, field: 'reading' }
   ];
+  function completedQuestCount() {
+    return QUESTS.filter((q) => state.quests[q.key]).length;
+  }
+  function sealDailyQuests() {
+    if (state.quests.sealed || completedQuestCount() < 3) return;
+    state.quests.sealed = true;
+    save();
+    setTimeout(() => celebrate('今日三印圆满', ['今日 4 选 3 朱印已集齐', '不用回新手村刷五十音，照样圆满'], '皆'), 380);
+  }
   function ensureQuests() {
     const d = new Date().toISOString().slice(0, 10);
     if (!state.quests || state.quests.date !== d) {
-      state.quests = { date: d, k1: false, k2: false, k3: false };
-      state.todayQuestProgress = { kana: 0, vocab: 0, grammar: 0 };
+      state.quests = { date: d, k1: false, k2: false, k3: false, k4: false, sealed: false };
+      state.todayQuestProgress = { kana: 0, vocab: 0, grammar: 0, reading: 0 };
       save();
     }
-    if (!state.todayQuestProgress) state.todayQuestProgress = { kana: 0, vocab: 0, grammar: 0 };
+    const q = state.quests;
+    if (q.k4 == null || q.sealed == null || state.todayQuestProgress?.reading == null) {
+      q.k4 ??= false;
+      // 旧版已集齐三印的用户当天已经庆祝过。
+      q.sealed ??= !!(q.k1 && q.k2 && q.k3);
+      state.todayQuestProgress = { kana: 0, vocab: 0, grammar: 0, reading: 0, ...state.todayQuestProgress };
+      save();
+    }
+    sealDailyQuests();
   }
   function bumpQuest(field, n) {
     ensureQuests();
@@ -5214,10 +5218,7 @@
       save();
       sfxSeal();
       addXp(q.xp, '每日任务 · ' + q.title);
-      const allDone = QUESTS.every((x) => state.quests[x.key]);
-      if (allDone) {
-        setTimeout(() => celebrate('今日三印圆满', ['三枚朱印已全部盖上', '额度外的坚持，最值钱'], '皆'), 380);
-      }
+      sealDailyQuests();
       renderToday();
     }
     save();
@@ -5382,8 +5383,8 @@
       '</article>' +
 
       '<div class="daily-quests">' +
-        '<div class="section-head"><h2 class="section-title">今日三枚朱印</h2><span class="section-sub">三项全成，额外盖一枚「皆」印</span></div>' +
-        '<div class="quest-grid">' + QUESTS.map(questRow).join('') + '</div>' +
+        '<div class="section-head"><h2 class="section-title">每日朱印 · 任选 3 项即圆满 (' + Math.min(3, completedQuestCount()) + '/3)</h2><span class="section-sub">四选三 · 第四项仍可获得经验</span></div>' +
+        '<div class="quest-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,max(220px,45%)),1fr))">' + QUESTS.map(questRow).join('') + '</div>' +
       '</div>' +
 
       '<div class="today-bottom-grid">' +
@@ -5506,8 +5507,23 @@
   }
 
   function renderFeedbackPanel() {
-    const rows = feedbackItems.slice(-20).reverse().map((f) => '<div class="feedback-row"><b>' + esc(f.category || 'general') + '</b><span>' + esc(f.rawSummary || f.content || '') + '</span><small>' + esc(f.source || '') + ' · ' + esc(String(f.time || '').slice(0, 10)) + ' · ' + esc(f.status || '记录') + '</small></div>').join('');
-    return '<div class="feedback-panel"><article class="card"><h2>反馈与演化</h2><p class="section-sub">書房是进度、成就与工具中心；朱印是学习成就印章/完成记录。</p><form id="feedbackForm" class="feedback-form"><input name="source" placeholder="来源，如日语专业学生/姐姐" required><select name="category"><option value="terminology">术语</option><option value="exam-flow">考试流程</option><option value="ux-guidance">引导体验</option></select><textarea name="content" placeholder="写下你的反馈" required></textarea><button class="button primary">保存反馈</button><button type="button" class="button" data-export-feedback>导出 JSONL</button></form></article><article class="card"><h3>已记录反馈</h3><div class="feedback-list">' + (rows || '<p class="section-sub">暂无新增反馈。</p>') + '</div></article></div>';
+    return '<div class="feedback-panel"><article class="card feedback-card">' +
+      '<h2>意见反馈</h2>' +
+      '<p class="section-sub">遇到读音错误、词条问题或有新功能想法？选好分类写下内容，一键提交到 GitHub Issues 或复制发给作者。</p>' +
+      '<form id="feedbackForm" class="feedback-form">' +
+        '<select name="category" class="feedback-input" aria-label="反馈分类">' +
+          '<option value="audio">读音 / 词条勘误</option>' +
+          '<option value="feature">功能建议</option>' +
+          '<option value="bug">界面 / 兼容问题</option>' +
+          '<option value="other">其他反馈</option>' +
+        '</select>' +
+        '<textarea name="content" class="feedback-input feedback-textarea" rows="4" placeholder="例如：N5「一昨年」读音、某个界面排版、或希望新增的小功能…" required></textarea>' +
+        '<div class="feedback-actions">' +
+          '<button type="submit" class="button primary">提交到 GitHub Issues</button>' +
+          '<button type="button" class="button" data-copy-feedback>复制反馈文本</button>' +
+        '</div>' +
+      '</form>' +
+    '</article></div>';
   }
   function renderStudio() {
     const mount = $('#studioMount');
@@ -5534,7 +5550,7 @@
         '</div>' +
       '</div>' +
       '<div class="subtabs">' +
-        [['rank', '朱印成就 (' + state.achievements.length + '/' + ACHIEVEMENTS.length + ')'], ['telemetry', '研究证据'], ['tools', '案头道具'], ['prefs', '偏好与数据'], ['feedback', '反馈与演化']].map(([k, t]) =>
+        [['rank', '朱印成就 (' + state.achievements.length + '/' + ACHIEVEMENTS.length + ')'], ['telemetry', '研究证据'], ['tools', '案头道具'], ['prefs', '偏好与数据'], ['feedback', '意见反馈']].map(([k, t]) =>
           '<button class="pill ' + (studioTab === k ? 'active' : '') + '" data-studio-tab="' + k + '">' + t + '</button>').join('') +
       '</div>' +
       (studioTab === 'rank' ? '<div class="badge-grid">' + badges + '</div>' : '') +
@@ -5852,7 +5868,18 @@
     }
     if (t.dataset.startExam) { startExam(t.dataset.startExam); return; }
     if (t.dataset.replayOnboard !== undefined) { state.onboarded = false; save(); startOnboardingIfNeeded(); return; }
-    if (t.hasAttribute('data-export-feedback')) { exportFeedback(); return; }
+    if (t.hasAttribute('data-copy-feedback')) {
+      const form = $('#feedbackForm');
+      const content = String(form?.elements?.content?.value || '').trim();
+      const catEl = form?.elements?.category;
+      const catLabel = catEl?.options?.[catEl.selectedIndex]?.text || '意见反馈';
+      if (!content) { toast('请先写下反馈内容'); return; }
+      const text = `[KOTO v${APP_VERSION} · ${catLabel}]\n${content}`;
+      navigator.clipboard?.writeText?.(text)
+        .then(() => toast('反馈文本已复制，可直接发给作者'))
+        .catch(() => toast('复制失败，请手动复制文本框内容'));
+      return;
+    }
 
     if (!room.open || room.kind !== 'exam') return;
     const exam = room.data;
@@ -5921,7 +5948,21 @@
     const fd = new FormData(e.target);
     const content = String(fd.get('content') || '').trim();
     if (!content) return;
-    saveFeedbackItem({ feedbackId: 'fb-' + Date.now(), time: new Date().toISOString(), source: String(fd.get('source') || '用户'), category: String(fd.get('category') || 'general'), rawSummary: content, requestedChange: content, status: '已记录', version: 'KOTO 4.1.0' });
+    const cat = String(fd.get('category') || 'other');
+    const catNames = { audio: '读音/词条勘误', feature: '功能建议', bug: '界面/兼容问题', other: '其他反馈' };
+    const catLabel = catNames[cat] || '意见反馈';
+    saveFeedbackItem({ feedbackId: 'fb-' + Date.now(), time: new Date().toISOString(), source: '用户', category: cat, rawSummary: content, requestedChange: content, status: '已提交', version: 'KOTO ' + APP_VERSION });
+    const title = encodeURIComponent(`[${catLabel}] ${content.slice(0, 36)}`);
+    const body = encodeURIComponent(`**版本**：KOTO v${APP_VERSION} (build ${APP_BUILD})\n**分类**：${catLabel}\n\n**反馈内容**：\n${content}\n`);
+    const url = `https://github.com/achange-e/koto/issues/new?title=${title}&body=${body}`;
+    if (window.chrome?.webview) {
+      try { window.chrome.webview.postMessage('OPEN_URL:' + url); } catch (_) {}
+    } else if (typeof window.AndroidShell?.openExternal === 'function') {
+      try { window.AndroidShell.openExternal(url); } catch (_) { window.open(url, '_blank', 'noopener'); }
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+    e.target.reset();
     e.target.reset();
   });
   setInterval(() => {
@@ -5977,7 +6018,7 @@
           pendingTtsRequest = null;
           if (msg.startsWith('TTS_OK:')) {
             const url = msg.slice(sep + 1);
-            DYNAMIC_AUDIO_MAP[request.clean] = url;
+            DYNAMIC_AUDIO_MAP[request.rawKana] = url;
             playTtsAudio(url, request);
           } else fallbackSpeech(request);
           return;
@@ -6052,8 +6093,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.2.0';
-  const APP_BUILD = 420;
+  const APP_VERSION = '4.2.1';
+  const APP_BUILD = 421;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;

@@ -318,25 +318,26 @@
     if (!b) return a;
     const da = String(a.date || '');
     const db = String(b.date || '');
-    if (da && db && da !== db) {
-      return db > da ? b : a;
-    }
+    if (da !== db) return db > da ? b : a;
     const merged = Object.assign({}, a, b);
+    ['k1', 'k2', 'k3', 'k4'].forEach(function (key) {
+      merged[key] = !!(a[key] || b[key]);
+    });
+    const sealed = (q) => q.sealed == null ? q.k1 && q.k2 && q.k3 : q.sealed;
+    merged.sealed = !!(sealed(a) || sealed(b));
     if (Array.isArray(a.done) || Array.isArray(b.done)) {
       merged.done = unionStrings(a.done, b.done);
     }
     return merged;
   }
 
-  function mergeTodayQuestProgress(a, b) {
-    if (!a && !b) return undefined;
-    if (!a) return b;
-    if (!b) return a;
-    const da = String(a.date || '');
-    const db = String(b.date || '');
-    if (da && db && da !== db) {
-      return db > da ? b : a;
-    }
+  function mergeTodayQuestProgress(loc, rem) {
+    const a = loc.todayQuestProgress;
+    const b = rem.todayQuestProgress;
+    const da = String(loc.quests?.date || a?.date || '');
+    const db = String(rem.quests?.date || b?.date || '');
+    if (da !== db) return (db > da ? b : a) || {};
+    if (!a || !b) return a || b;
     return mergeNumericMapMax(a, b);
   }
 
@@ -407,7 +408,7 @@
 
     const q = mergeQuests(loc.quests, rem.quests);
     if (q !== undefined) base.quests = q;
-    const tqp = mergeTodayQuestProgress(loc.todayQuestProgress, rem.todayQuestProgress);
+    const tqp = mergeTodayQuestProgress(loc, rem);
     if (tqp !== undefined) base.todayQuestProgress = tqp;
     const tel = mergeTelemetry(loc.telemetry, rem.telemetry);
     if (tel !== undefined) base.telemetry = tel;
