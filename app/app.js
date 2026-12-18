@@ -1322,6 +1322,12 @@
   }
 
   // ===== View 2: Vocab Books + SM-2 Review + Lexicon =====
+  function wordHeadHtml(w) {
+    if (!w) return '';
+    if (w.kanji && w.kana && w.kanji === w.kana) return esc(w.kanji);
+    return w.rubyHtml || esc(w.kanji || w.kana || '');
+  }
+
   function renderWordCard(w) {
     const inSrs = !!state.srs[w.id];
     const learned = state.vocabDone.includes(w.id);
@@ -1329,7 +1335,7 @@
       <article class="card word-card">
         <div class="word-top">
           <div>
-            <div class="word-title-line"><h3>${w.rubyHtml || esc(w.kanji)}</h3><button class="word-speak-button" data-speak="${esc(w.kana)}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
+            <div class="word-title-line"><h3>${wordHeadHtml(w)}</h3><button class="word-speak-button" data-speak="${esc(w.kana)}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
             <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)} · ${esc(w.pos || '')}</div>
           </div>
           <span class="level-tag">${w.isFalseFriend ? '伪朋友' : esc(w.level)}</span>
@@ -1756,7 +1762,7 @@
           ${w ? `
             <div class="flashcard">
               <span class="eyebrow">${esc(w.level)} · ${esc(w.pos || '')}</span>
-              <h2>${reviewState.flipped ? (w.rubyHtml || esc(w.kanji)) : esc(w.kanji)}</h2>
+              <h2>${reviewState.flipped ? wordHeadHtml(w) : esc(w.kanji || w.kana || '')}</h2>
               ${reviewState.flipped ? `
                 <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)}</div>
                 <p class="word-meaning">${esc(w.meaning)}</p>
@@ -2321,7 +2327,7 @@
               <span>自由跳级模式</span>
               <label class="switch-line"><input id="freeJumpProfile" type="checkbox" ${state.freeJump ? 'checked' : ''}><i></i></label>
             </div>
-            <div class="setting">
+            <div class="setting goal-setting">
               <span>每日目标</span>
               <div class="segmented">
                 ${[10, 20, 30, 45].map((v) =>
@@ -2373,14 +2379,16 @@
             <button class="button" data-reset>重置全部进度</button>
           </div>
         </article>
-        <article class="card" style="margin-top:16px">
+        <article class="card study-log-card">
           <h3>学习日志</h3>
-          <p class="section-sub">自动持久化到本地数据目录（AppData\Local\Koto\data\study-log.jsonl），换版本不丢档</p>
+          <p class="section-sub">${detectClientPlatform() === 'windows'
+            ? '学习日志保存在本机用户目录下的 AppData\\Local\\Koto\\data\\study-log.jsonl。'
+            : '学习日志保存在应用本地存储中，可开启云同步。'}</p>
           <div style="max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:12px">
             ${(studyLogs.length ? studyLogs.slice(-30).reverse() : []).map((lg) => {
               const tm = String(lg.time || '').slice(0, 16).replace('T', ' ');
               const xpTag = lg.xpDelta ? ('+' + lg.xpDelta + ' XP') : '记录';
-              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(128,128,128,0.08);font-size:13px">' +
+              return '<div class="study-log-row" style="padding:8px 10px;border-radius:10px;background:rgba(128,128,128,0.08);font-size:13px">' +
                 '<div><b>' + esc(lg.reason || '学习') + '</b><div class="section-sub" style="margin:2px 0 0;font-size:12px">' + esc(tm) + ' · 累计 ' + (lg.totalXp || 0) + ' XP · 做题 ' + (lg.questions || 0) + '</div></div>' +
                 '<span class="meta-chip">' + esc(xpTag) + '</span></div>';
             }).join('') || '<p class="section-sub">暂无学习流水，开始刷题或背词后将自动记录。</p>'}
@@ -2723,7 +2731,7 @@
           <div class="hud-stat"><span>已刷</span><strong>${en.total}</strong></div>
           <div class="hud-stat"><span>正确率</span><strong>${acc}%</strong></div>
           <div class="hud-controls">
-            <div class="segmented hud-mode-switch">
+            <div class="segmented hud-mode-switch vocab-mode-switch">
               ${[['mix', '全能'], ['listen_mean', '听音义'], ['listen_kana', '听音假名'], ['kana_mean', '假名义'], ['kanji_kana', '看字音'], ['mean_kana', '看中假名']].map(([m, l]) =>
                 `<button class="${modeNow === m ? 'active' : ''}" data-ev-live-mode="${m}">${l}</button>`
               ).join('')}
@@ -2945,7 +2953,7 @@
             ${state.endlessCfg?.scope === 'firstN' && (Number(state.endlessCfg?.firstN) || 10) < 46 ? `
               <button class="hud-expand-btn" data-endless-expand="5" title="熟了就无缝加 5 个新假名进来继续连刷">前 ${Number(state.endlessCfg.firstN)} → +5</button>
             ` : ''}
-            <div class="segmented hud-mode-switch">
+            <div class="segmented hud-mode-switch kana-mode-switch">
               ${[['mix', '全能'], ['pair', '平↔片'], ['read', '读音'], ['listen', '听音']].map(([m, l]) =>
                 `<button class="${modeNow === m ? 'active' : ''}" data-endless-live-mode="${m}">${l}</button>`
               ).join('')}
@@ -2975,7 +2983,7 @@
               </div>
             </div>
           ` : `
-            <div class="endless-glyph ${esc(q.badgeCls)}">${esc(q.display)}</div>
+            <div class="endless-glyph ${esc(q.badgeCls)}${q.badgeCls !== 'romaji' && Array.from(String(q.display || '')).length > 1 ? ' multi-kana' : ''}">${esc(q.display)}</div>
           `}
 
           <div class="endless-choices">
@@ -3052,8 +3060,8 @@
         meta: isListen ? '听音选中文义' : '看日语选中文义',
         prompt: isListen ? '点击上方播放键听发音，选出对应中文释义' : `「${w.kanji}（${w.kana}）」是什么意思？`,
         displayJp: isListen ? '' : w.kanji,
-        displayRuby: isListen ? '' : (w.rubyHtml || esc(w.kanji)),
-        revealRuby: w.rubyHtml || esc(w.kanji),
+        displayRuby: isListen ? '' : wordHeadHtml(w),
+        revealRuby: wordHeadHtml(w),
         audio: w.kana,
         choices: shuffle([w.meaning, ...distractors]),
         answer: w.meaning,
@@ -3314,7 +3322,7 @@
     return `
       <article class="card vocab-room">
         <span class="eyebrow">逐词精认 · 认词 ${room.studyIndex + 1} / ${list.length}</span>
-        <div class="vocab-word-heading"><h2 class="vocab-word-title">${w.rubyHtml || esc(w.kanji)}</h2><button class="word-speak-button word-speak-button-large" data-speak="${esc(w.kana)}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
+        <div class="vocab-word-heading"><h2 class="vocab-word-title">${wordHeadHtml(w)}</h2><button class="word-speak-button word-speak-button-large" data-speak="${esc(w.kana)}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
         <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)} · ${esc(w.pos || '')}</div>
         ${renderWordPitch(w)}
         <p class="word-meaning">${esc(w.meaning)}</p>
@@ -5509,7 +5517,7 @@
   function renderFeedbackPanel() {
     return '<div class="feedback-panel"><article class="card feedback-card">' +
       '<h2>意见反馈</h2>' +
-      '<p class="section-sub">遇到读音错误、词条问题或有新功能想法？选好分类写下内容，一键提交到 GitHub Issues 或复制发给作者。</p>' +
+      '<p class="section-sub feedback-row">遇到读音错误、词条问题或有新功能想法？选好分类写下内容，一键提交到 GitHub Issues 或复制发给作者。</p>' +
       '<form id="feedbackForm" class="feedback-form">' +
         '<select name="category" class="feedback-input" aria-label="反馈分类">' +
           '<option value="audio">读音 / 词条勘误</option>' +

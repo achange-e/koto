@@ -285,6 +285,16 @@
 }
 .feedback-card {
   max-width: 680px;
+  padding: 16px;
+}
+.feedback-row { overflow-wrap: anywhere; }
+.study-log-card { margin-top: 16px; padding: 16px; overflow-wrap: anywhere; }
+.study-log-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 .feedback-form {
   display: flex;
@@ -1077,7 +1087,7 @@
   .shortcut-tile small { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
   .exam-hud { flex-wrap: wrap !important; }
   .exam-sheet { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-  .badge-card { grid-template-columns: 36px minmax(0, 1fr) !important; }
+  .badge-card { grid-template-columns: 36px minmax(0, 1fr) !important; padding: 10px !important; gap: 8px !important; }
   .badge-state { grid-column: 2; justify-self: start; }
 }
 
@@ -2504,8 +2514,11 @@ a.openjlpt-source-link:focus-visible {
   font-size: clamp(40px, 6vw, 60px);
   font-weight: 600;
   line-height: 1.35;
-  word-break: keep-all;
+}
+.word-title-line h3, .vocab-word-heading .vocab-word-title,
+.vocab-due-card .flashcard h2, .question-display {
   overflow-wrap: anywhere;
+  word-break: normal;
 }
 .vocab-due-card .flashcard h2 ruby rt {
   font-size: .32em;
@@ -3232,6 +3245,16 @@ a.openjlpt-source-link:focus-visible {
   white-space: nowrap;
 }
 
+@media (max-width: 480px) {
+  .vocab-due-card .rating-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .vocab-due-card .rating-grid button { padding: 12px 8px; }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .section-head, .setting { flex-wrap: wrap; gap: 8px; }
+  .setting .meta-chip, .section-head .meta-chip {
+    flex-shrink: 0; max-width: 100%; white-space: normal; text-align: left;
+  }
+}
+
 .exam-sec-tags {
   display: flex;
   flex-wrap: wrap;
@@ -3607,9 +3630,12 @@ a.openjlpt-source-link:focus-visible {
 }
 
 /* KOTO 4.0.7 截图验收微调 */
+.exam-audio-box button.exam-play-btn,
 .exam-play-btn {
   width: auto !important;
-  min-width: 170px;
+  flex: 0 1 auto !important;
+  font-size: 15px;
+  min-width: 0;
   height: auto !important;
   border-radius: 999px !important;
   padding: 10px 20px !important;

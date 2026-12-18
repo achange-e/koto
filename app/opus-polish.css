@@ -210,8 +210,12 @@ body::after {
 }
 .toast {
   background: #22314f; color: #f4efe6; border: 1px solid rgba(255, 255, 255, .08);
-  border-radius: 999px; padding-left: 34px; position: relative;
+  border-radius: 999px; padding-left: 34px; position: fixed;
+  width: max-content; max-width: calc(100vw - 32px); overflow-wrap: anywhere;
   box-shadow: 0 14px 34px -14px rgba(20, 30, 60, .6);
+}
+@media (max-width: 720px) {
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 }
 .toast::before {
   content: ""; position: absolute; left: 16px; top: 50%; width: 8px; height: 8px; margin-top: -4px;
@@ -476,13 +480,18 @@ body::after {
   .combo-pill strong { font-size: 24px; }
   .hud-stat { padding: 0 10px; }
   .hud-stat strong { font-size: 15px; }
-  .hud-controls { width: 100%; margin-left: 0; justify-content: space-between; gap: 8px; }
-  .endless-hud .hud-mode-switch { flex: 1; min-width: 0; }
-  .endless-hud .hud-mode-switch button { flex: 1; padding: 4px 6px; }
+  .endless-hud .hud-controls { width: 100%; margin-left: 0; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .endless-hud .hud-mode-switch {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex: 1 0 100%; width: 100%; min-width: 0; gap: 3px;
+  }
+  .endless-hud .hud-mode-switch.kana-mode-switch { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .endless-hud .hud-mode-switch button { min-height: 36px; padding: 5px 4px; font-size: 12px; white-space: nowrap; }
   .endless-card { padding: 16px 14px; }
   .endless-prompt { font-size: 16px; margin: 10px 0 14px; }
   .endless-glyph { width: 132px; height: 132px; font-size: 66px; margin-bottom: 18px; }
   .endless-glyph.romaji { font-size: 42px; }
+  .endless-glyph.multi-kana:not(.romaji) { font-size: 50px; white-space: nowrap; }
   .endless-audio-stage { margin-bottom: 16px; gap: 10px; }
   .endless-audio-stage .listen-button { width: 84px; height: 84px; font-size: 28px; }
   .endless-choices { gap: 8px; }
@@ -491,10 +500,6 @@ body::after {
   .endless-choice-text { font-size: 23px; }
   .endless-feedback { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
   .endless-fb-actions .button { flex: 1; min-height: 44px; }
-  .first-n-panel, .custom-kana-panel { margin-left: 0; padding: 12px; }
-  .first-n-top, .custom-panel-head { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .kana-pick-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-  .hud-expand-btn { padding: 5px 10px; font-size: 11px; }
 }
 
 /* ---------- 10.5 前 N 个渐进面板 & 自选逐字网格 & 刷题热扩充 ---------- */
@@ -627,6 +632,13 @@ body::after {
   background: var(--op-pine);
   color: #fff;
   border-style: solid;
+}
+
+@media (max-width: 720px) {
+  .first-n-panel, .custom-kana-panel { margin-left: 0; padding: 12px; }
+  .first-n-top, .custom-panel-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .kana-pick-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .hud-expand-btn { padding: 5px 10px; font-size: 11px; }
 }
 
 /* ---------- 11. 无障碍 · 减少动态 ---------- */
