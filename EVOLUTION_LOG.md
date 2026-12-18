@@ -7,7 +7,7 @@
   - **P0 全部清零**：① 动词变形积木移动端（`≤720px`）由缺 `flex-shrink:0` 的横向 Flex 改为 3–4 列自适应网格（`minmax(88px, 1fr)`、按钮 `min-height: 44px`），14 词全屏一眼可见且切换不丢滚动位置；② 修正 `opus-polish.css` 第 10.5 节桌面规则排在 `@media (max-width: 720px)` 之后导致的级联覆盖，恢复五十音自选行/字 5 列网格（每格 `12.4px → 51px`）与零左缩进（消除 `88px` 右移）；③ 单词无限刷 6 模式与五十音无限刷 4 模式 HUD 切换栏拆行改 Grid（3×2 / 4×1，显式加 `.vocab-mode-switch` / `.kana-mode-switch` 兼容旧 Android WebView，每钮 `25px → 74~100px`）；④ 新增 `wordHeadHtml(w)` 消除 40 条纯假名/片假名长词（如 `デモンストレーション`）冗余 `<ruby>` 并允许自然折行。
   - **P1/P2 同步修复**：恢复全局 `.toast` 为 `position: fixed` 并上抬至手机底栏上方；到期复习 4 评分钮与偏好页 4 列统计卡在 `≤480px` 切回 2×2 网格；五十音拗音双字符加 `.multi-kana` 降字号防撑框；320px 极窄屏 `.section-head`/`.setting` 允许换行；补齐 `.vocab-room .vocab-word-title` 选择器、朱印卡片紧凑边距、420px 顶栏早安问候防截断、JLPT 听力按钮弹性字号、`feedback-card`/学习日志卡片内边距与安卓端平台自适应存储提示；同步清理 `index.html` 残留的 `4.2.0` 文案并升 `sw.js` 缓存至 `koto-app-v4.2.1-b422`。
 - **验证结果**：`node --check outputs/koto/app.js` 零语法错误；无头 Chrome 实测 `360×800`、`393×852`、`320×640` 三视口全部靶点 PASS（横向溢出 `0`，关键页面均已人工查验修复后实图）；重编并签名验证 `outputs/KOTO-4.2.1.apk`（**53,205,823 字节 / 50.7 MB**，`versionCode=421`，v2/v3 签名通过，内嵌全部 **8,421 条**原装七海离线 MP3，与源码 5 个核心 Web 文件 SHA-256 100% 一致），已拷贝至 `C:\Users\32141\Downloads\KOTO-4.2.1.apk` 并同步 `koto-pages/app/`。
-- **剩余待办**：待用户真机覆盖安装 `KOTO-4.2.1.apk` 验收；确认后可上传至 GitHub Release `v4.2.1` 并更新 `version.json` 的安卓下载链接；桌面 EXE 视需要同步本次 Toast/长词 Ruby 优化。
+- **剩余待办**：桌面 EXE 视需要同步本次 Toast/长词 Ruby 优化（本次安卓 `KOTO-4.2.1.apk` 已真机验收通过并上传至 GitHub Release `v4.2.1`，SHA-256 `7b41b13e6aee…`，`version.json` / `index.html` / `copy.js` / `showcase.js` / `README.md` 已全齐平 `4.2.1 / 50.7 MB`）。
 
 ## 2026-12-16 · KOTO 4.2.1 全库原装七海离线发音、双模型音频交叉认证与 4 选 3 自由朱印
 

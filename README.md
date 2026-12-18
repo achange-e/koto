@@ -15,7 +15,7 @@
 ## Offline Clients / オフライン版 / 离线客户端下载 (v4.2.1)
 
 - **Windows Desktop (`KOTO-4.2.1.exe`, 51.1 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.1/KOTO-4.2.1.exe) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.2.1/KOTO-4.2.1.exe)
-- **Android Mobile (`KOTO-4.2.0.apk`, 26.2 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.0/KOTO-4.2.0.apk) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.2.0/KOTO-4.2.0.apk)
+- **Android Mobile (`KOTO-4.2.1.apk`, 50.7 MB)**：[国内高速加速](https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.1/KOTO-4.2.1.apk) ｜ [GitHub 原链](https://github.com/achange-e/koto/releases/download/v4.2.1/KOTO-4.2.1.apk)
 - **Apple Devices (iPhone / iPad / Mac · 离线 PWA)**：Safari 打开 [在线书房](https://achange-e.github.io/koto/app/) →「添加到主屏幕 / 添加到程序坞」，支持全屏无地址栏、离线音频缓存与麦克风跟读评分，永久不过期。
 
 ## Portfolio One-Page Summaries (A4 PDF)
