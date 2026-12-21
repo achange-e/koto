@@ -5104,3 +5104,74 @@ a.openjlpt-source-link:focus-visible {
     width: 100%;
   }
 }
+
+/* Shared lesson controls and account entry points */
+.autoplay-heading, .cloud-entry:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.autoplay-heading, .endless-hud, .endless-hud .hud-controls {
+  flex-wrap: wrap;
+}
+.autoplay-heading { justify-content: space-between; }
+.autoplay-setting, .endless-hud .auto-toggle { min-height: 40px; cursor: pointer; }
+.autoplay-setting { flex: none; padding: 0 6px; }
+.autoplay-hint { display: block; color: var(--ink-2); font-weight: 400; }
+.switch-line.autoplay-pill {
+  flex: none;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 20px;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font-size: 12px;
+}
+[data-toggle-autoplay]:focus-visible + i { outline: 2px solid var(--matsu); outline-offset: 3px; }
+.cloud-entry {
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--op-washi-a), var(--bg-card));
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cloud-entry span { flex: 1; overflow-wrap: anywhere; }
+.cloud-entry .button { flex: none; padding: 6px 12px; min-height: 40px; font-size: 13px; }
+.cloud-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: 0;
+  color: var(--ink-2);
+  font-size: 22px;
+  cursor: pointer;
+}
+#cloudSyncModal {
+  margin: auto;
+  padding: 0;
+  width: min(480px, 92vw);
+  max-height: 90vh;
+  max-height: 90dvh;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--bg-card);
+  overscroll-behavior: contain;
+}
+#cloudSyncModal::backdrop { background: rgba(12, 16, 20, .55); }
+.cloud-modal-body { position: relative; padding: 22px 18px; background: var(--op-washi-a); }
+.cloud-modal-body .cloud-close { position: absolute; right: 6px; top: 6px; }
+.cloud-modal-body .cloud-sync-head { padding-right: 28px; }
+.cloud-modal-body .cloud-auth-form { grid-template-columns: minmax(0, 1fr); }
+.cloud-auth-tabs button { min-height: 40px; }
+.cloud-account-info, .cloud-sync-error { overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .cloud-entry:not([hidden]) { gap: 4px; padding: 6px 8px; font-size: 13px; }
+  .cloud-entry .button { padding-inline: 8px; width: auto; }
+  .cloud-entry[data-cloud-entry="studio"] { flex-wrap: wrap; }
+  .cloud-entry[data-cloud-entry="studio"] span:first-child:nth-last-child(3) { flex-basis: 100%; }
+}

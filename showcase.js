@@ -66,20 +66,20 @@ function stats() {
   </div>`).join('');
 }
 function heading() {
-  document.title = 'KOTO 4.2.1 — '+t.title;
+  document.title = 'KOTO 4.2.2 — '+t.title;
   document.querySelector('meta[name="description"]').content=t.intro.replace('<br>',' ');
   document.querySelectorAll('[data-lang]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.lang===lang));
   $('nav').setAttribute('aria-label',t.menu);
   fill('nav',paths.map((path,i)=>`<a href="#${path}">${t.nav[i]}</a>`).join(''));
-  fill('intro',`<div class="eyebrow hero-tag"><i></i>Research through Design <span>v4.2.1</span></div>
+  fill('intro',`<div class="eyebrow hero-tag"><i></i>Research through Design <span>v4.2.2</span></div>
     <h1>KOTO<span class="seal" lang="ja" aria-hidden="true">こと</span></h1>
     <p class="headline">${t.headline}</p><p class="intro-text">${t.intro}</p>
     <div class="author"><span>${t.author}</span><em>×</em><span>${t.ai}</span><em>×</em><span>${t.study}</span></div>
     <div class="hero-actions"><a class="btn primary" data-study href="../koto/index.html">${t.open}${icon('open')}</a>
     <a class="btn" href="#demo">${icon('play')}${t.try}</a></div>
     ${(winBaseURL || apkBaseURL) ? `<div class="hero-downloads" role="group" aria-label="${t.downloadsLabel}">
-      ${winBaseURL ? `<a class="dl-btn" data-win href="${buildDownloadURL(winBaseURL)}" download="KOTO-4.2.1.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
-      ${apkBaseURL ? `<a class="dl-btn" data-apk href="${buildDownloadURL(apkBaseURL)}" download="KOTO-4.2.1.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${winBaseURL ? `<a class="dl-btn" data-win href="${buildDownloadURL(winBaseURL)}" download="KOTO-4.2.2.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${apkBaseURL ? `<a class="dl-btn" data-apk href="${buildDownloadURL(apkBaseURL)}" download="KOTO-4.2.2.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
       <button type="button" class="dl-btn dl-apple" data-apple-guide>${icon('apple')}<span><b>${t.dlApple}</b><small>${t.dlAppleMeta}</small></span>${icon('open','dl-arrow')}</button>
     </div>
     <div class="dl-routes" role="group" aria-label="${t.dlRouteLabel}"><span>${t.dlRouteLabel}</span>${dlMirrors.map((_,i)=>button(`data-mirror="${i}" aria-pressed="${i===mirrorIdx}"`,t.dlRoutes[i]||('#'+(i+1)))).join('')}</div>` : ''}`);
@@ -282,11 +282,11 @@ function research() {
       <h3>${icon(i?'inspect':'check')}${name}</h3><p>${t.bounds[2*i]}</p><p>${t.bounds[2*i+1]}</p></div>`).join('')}
     </div><details class="scope"><summary>${t.scope}</summary><p>${t.scopeNote}</p></details>`);
   fill('works',section(5)+`<div class="works"><article>
-    <div class="eyebrow">${t.main}</div><h3>KOTO <small>4.2.1</small></h3><p>${t.project}</p>
+    <div class="eyebrow">${t.main}</div><h3>KOTO <small>4.2.2</small></h3><p>${t.project}</p>
     <div class="work-links">
       <a href="../koto/index.html" class="inline-link" data-study>${t.open}${icon('open')}</a>
-      ${winBaseURL ? `<a href="${buildDownloadURL(winBaseURL)}" class="inline-link" data-win download="KOTO-4.2.1.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
-      ${apkBaseURL ? `<a href="${buildDownloadURL(apkBaseURL)}" class="inline-link" data-apk download="KOTO-4.2.1.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
+      ${winBaseURL ? `<a href="${buildDownloadURL(winBaseURL)}" class="inline-link" data-win download="KOTO-4.2.2.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
+      ${apkBaseURL ? `<a href="${buildDownloadURL(apkBaseURL)}" class="inline-link" data-apk download="KOTO-4.2.2.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
       <button type="button" class="inline-link" data-apple-guide>${icon('apple')}${t.dlApple}${icon('open')}</button>
     </div>
     </article><article>
@@ -298,20 +298,20 @@ function research() {
   if(keigoURL) $('keigo').href=keigoURL;
   document.querySelectorAll('[data-study]').forEach(a=>{
     a.setAttribute('href',studyURL);
-    a.setAttribute('aria-label','KOTO 4.2.1 · '+t.open);
+    a.setAttribute('aria-label','KOTO 4.2.2 · '+t.open);
   });
   document.querySelectorAll('[data-win]').forEach(a=>{
-    a.setAttribute('aria-label','KOTO 4.2.1 · '+t.dlWin+' ('+t.dlWinMeta+')');
+    a.setAttribute('aria-label','KOTO 4.2.2 · '+t.dlWin+' ('+t.dlWinMeta+')');
   });
   document.querySelectorAll('[data-apk]').forEach(a=>{
-    a.setAttribute('aria-label','KOTO 4.2.1 · '+t.dlApk+' ('+t.dlApkMeta+')');
+    a.setAttribute('aria-label','KOTO 4.2.2 · '+t.dlApk+' ('+t.dlApkMeta+')');
   });
-  fill('footer',`<div><strong>KOTO</strong> &nbsp; / &nbsp; 4.2.1</div>${attribution()}<a href="#top" class="inline-link">${t.back}${icon('down')}</a>`);
+  fill('footer',`<div><strong>KOTO</strong> &nbsp; / &nbsp; 4.2.2</div>${attribution()}<a href="#top" class="inline-link">${t.back}${icon('down')}</a>`);
 }
 function brief() {
   const url = /^https?:/.test(studyURL) ? studyURL : /^https?:/.test(location.href) ? new URL(studyURL,location.href).href : '';
   fill('brief',`<header><img src="mark.svg" width="38" height="38" alt=""><div class="eyebrow">Research through Design · ${t.brief}</div>
-    <h1>KOTO <small>4.2.1</small></h1><h2>${t.headline}</h2>
+    <h1>KOTO <small>4.2.2</small></h1><h2>${t.headline}</h2>
     <p>${t.intro.replace('<br>',' ')}</p><p>${t.author} &nbsp; × &nbsp; ${t.ai} &nbsp; × &nbsp; ${t.study}</p>
     <p>${t.authorRole}</p></header><dl class="scale">${stats()}</dl>
     <h2>${t.design}</h2>

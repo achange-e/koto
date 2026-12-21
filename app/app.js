@@ -51,6 +51,8 @@
   const DEFAULTS = {
     view: 'today',
     theme: 'light',
+    autoPlayAudio: false,
+    cloudBannerDismissed: false,
     sound: true,
     xp: 0,
     onboarded: false,
@@ -623,6 +625,40 @@
       if (!playOffline(url, request.rate, tryNext, { onEnded: request.onEnded })) tryNext();
     };
     tryNext();
+  }
+
+  let autoPlayTimer;
+  function isAutoPlayAudioEnabled() {
+    return state.autoPlayAudio === true;
+  }
+
+  function syncAutoPlaySwitches() {
+    $$('[data-toggle-autoplay]').forEach(input => { input.checked = isAutoPlayAudioEnabled(); });
+  }
+
+  function setAutoPlayAudio(enabled) {
+    state.autoPlayAudio = enabled === true;
+    state.autoPlayAudioChangedAt = Date.now();
+    if (!enabled) clearTimeout(autoPlayTimer);
+    save();
+    syncAutoPlaySwitches();
+    toast(enabled ? '已开启切题自动发音' : '已关闭切题自动发音');
+  }
+
+  function autoPlaySwitch(profile = false) {
+    return `<label class="switch-line${profile ? ' autoplay-setting' : ' auto-toggle compact autoplay-pill'}">
+      ${profile ? '' : '<span>自动发音</span>'}
+      <input type="checkbox" data-toggle-autoplay ${profile ? 'id="autoPlayAudioProfile"' : ''}
+        aria-label="切题自动发音" ${isAutoPlayAudioEnabled() ? 'checked' : ''}><i></i>
+    </label>`;
+  }
+
+  function maybeAutoPlayAudio(text) {
+    clearTimeout(autoPlayTimer);
+    if (!text || !isAutoPlayAudioEnabled()) return;
+    autoPlayTimer = setTimeout(() => {
+      if (isAutoPlayAudioEnabled() && !shadowCapture) speakJapanese(text);
+    }, 100);
   }
 
   function speakJapanese(text, { rate = state.speechRate, moraSplit, onEnded, skipOffline, skipBridge } = {}) {
@@ -1503,7 +1539,7 @@
     $('#slainTitle').scrollIntoView({ block: 'start' });
   }
 
-  function renderVocab() {
+  function renderVocab(playReview = false) {
     // 课堂内斩词也会刷新背后的词书，不能打断新题刚启动的听力。
     if (!room.open) leaveAudioPage();
     const tab = state.vocabTab || 'books';
@@ -1745,6 +1781,7 @@
       const activePool = dueList.length ? dueList : reviewState.extraPool;
       const isExtra = !dueList.length && reviewState.extraPool.length > 0;
       const w = activePool[isExtra ? (reviewState.extraIndex % activePool.length) : 0];
+      if (playReview && !reviewState.flipped && !room.open && currentView === 'vocab') maybeAutoPlayAudio(w?.kana);
       const slainDue = !dueList.length && Object.keys(state.slainWords).some((id) => {
         const record = state.srs[id];
         return record && (record.dueAt || 0) <= Date.now();
@@ -1757,6 +1794,7 @@
               <h2 class="section-title">主动回忆 · SM-2 翻卡复习</h2>
               <p class="section-sub">先在心里想起读音与中文义，再点“显示答案”或按空格键翻卡。</p>
             </div>
+            ${autoPlaySwitch()}
             <span class="meta-chip">${isExtra ? `加练中 (${activePool.length})` : `到期 ${dueList.length} / 已入库 ${totalSrs}`}</span>
           </div>
           ${w ? `
@@ -2340,6 +2378,10 @@
               <button class="button" data-theme>${state.theme === 'dark' ? '切回和纸昼' : '切到墨染夜'}</button>
             </div>
             <div class="setting">
+              <span>切题自动发音<small class="autoplay-hint">切到下一个单词或听力题时自动播放</small></span>
+              ${autoPlaySwitch(true)}
+            </div>
+            <div class="setting">
               <span>和风交互音效</span>
               <label class="switch-line"><input id="soundToggleProfile" type="checkbox" ${state.sound !== false ? 'checked' : ''}><i></i></label>
             </div>
@@ -2408,6 +2450,7 @@
     renderStudio();
     renderTools();
     renderProfile();
+    if (room.open) syncAutoPlaySwitches();
     setView(currentView, false);
   }
 
@@ -2457,6 +2500,7 @@
   }
 
   function closeRoom() {
+    stopAudio();
     if (room.endless?.autoTimer) {
       clearTimeout(room.endless.autoTimer);
       room.endless.autoTimer = null;
@@ -2634,7 +2678,6 @@
     $('#lessonUnit').textContent = `ENDLESS VOCAB · ${pool.length} 词循环`;
     $('#lessonTitle').textContent = room.data.title;
     renderRoom();
-    if (firstQ.isAudio) speakJapanese(firstQ.audio);
   }
 
   // 涉及猜读音或从中文回忆词形时，重播快捷键和易错词也要等揭晓。
@@ -2656,7 +2699,6 @@
     room.selected = '';
     $('#lessonUnit').textContent = `ENDLESS VOCAB · ${en.pool.length} 词循环`;
     renderRoom();
-    if (nextQ?.isAudio) speakJapanese(nextQ.audio);
   }
 
   function submitEndlessVocabAnswer(chosenVal) {
@@ -2741,6 +2783,7 @@
               <input id="evAutoLive" type="checkbox" ${autoOn ? 'checked' : ''}>
               <i></i>
             </label>
+            ${autoPlaySwitch()}
           </div>
         </div>
 
@@ -2861,7 +2904,6 @@
     $('#lessonUnit').textContent = `ENDLESS KANA · ${pool.length} 音循环`;
     $('#lessonTitle').textContent = room.data.title;
     renderRoom();
-    if (firstQ.isAudio) speakJapanese(firstQ.audio);
   }
 
   function nextEndlessQuestion() {
@@ -2876,7 +2918,6 @@
     room.lastCorrect = false;
     room.selected = '';
     renderRoom();
-    if (nextQ.isAudio) speakJapanese(nextQ.audio);
   }
 
   function submitEndlessAnswer(chosenVal) {
@@ -2963,6 +3004,7 @@
               <input id="endlessAutoLive" type="checkbox" ${autoOn ? 'checked' : ''}>
               <i></i>
             </label>
+            ${autoPlaySwitch()}
           </div>
         </div>
 
@@ -3321,7 +3363,7 @@
     const isLast = room.studyIndex >= list.length - 1;
     return `
       <article class="card vocab-room">
-        <span class="eyebrow">逐词精认 · 认词 ${room.studyIndex + 1} / ${list.length}</span>
+        <div class="autoplay-heading"><span class="eyebrow">逐词精认 · 认词 ${room.studyIndex + 1} / ${list.length}</span> ${autoPlaySwitch()}</div>
         <div class="vocab-word-heading"><h2 class="vocab-word-title">${wordHeadHtml(w)}</h2><button class="word-speak-button word-speak-button-large" data-speak="${esc(w.kana)}" aria-label="播放${esc(w.kana)}的发音" title="播放单词发音">🔊</button></div>
         <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)} · ${esc(w.pos || '')}</div>
         ${renderWordPitch(w)}
@@ -3541,7 +3583,10 @@
     const isAnswered = room.answered;
     const retryBadge = q._retry ? ' · 错题回炉' : '';
     let body = `<article class="card question-card">
-      <span class="eyebrow">${esc(q.meta || q.type)}${retryBadge} · ${room.qIndex + 1} / ${room.queue.length}</span>
+      <div class="autoplay-heading">
+        <span class="eyebrow">${esc(q.meta || q.type)}${retryBadge} · ${room.qIndex + 1} / ${room.queue.length}</span>
+        ${room.kind === 'vocab' || room.kind === 'kana' ? autoPlaySwitch() : ''}
+      </div>
       <h2>${esc(q.prompt || '请作答')}</h2>`;
 
     // Listen button (listen / kana_listen)
@@ -3660,6 +3705,32 @@
     return body;
   }
 
+  // Track the actual card so answer reveals, filters and HUD redraws stay silent.
+  function playRoomCard() {
+    let card;
+    let text;
+    if (room.kind === 'exam') {
+      if (!room.exam.submitted && !room.exam.reviewSection) {
+        card = room.data.questions[room.qIndex];
+        if (card.section === '聴解' || card.listeningScript) text = card.audio || card.listeningScript;
+      }
+    } else if (room.endless) {
+      card = room.endless.currentQ;
+      if (room.kind === 'endless_vocab' ? !hidesWordAudio(card) : card?.isAudio) text = card?.audio;
+    } else if (room.kind === 'vocab' && room.step === 1) {
+      card = room.data.words[room.studyIndex];
+      text = card?.kana;
+    } else if (!room.finished && !room.answered && room.step >= 2) {
+      card = room.queue[room.qIndex];
+      const listening = card?.type === 'listen' || card?.type === 'kana_listen';
+      if ((listening || room.kind === 'vocab' || room.kind === 'kana') &&
+          card?.type !== 'kana_read' && !hidesWordAudio(card)) text = card?.audio;
+    }
+    if (room.audioCard === card) return;
+    room.audioCard = card;
+    maybeAutoPlayAudio(text);
+  }
+
   function renderRoom() {
     if (shadowCapture || shadowClips.size) leaveAudioPage();
     let html = '';
@@ -3706,6 +3777,7 @@
 
     if (hidesWordAudio(question)) stopAudio();
     $('#lessonContent').innerHTML = html;
+    playRoomCard();
     // 题面挂载后才开始计时。同题重绘沿用起点，切题、返回自测与错题回炉重新计时。
     if (room.visibleQuestion !== question) {
       room.visibleQuestion = question;
@@ -3844,7 +3916,7 @@
     } else if (room.open && room.kind === 'vocab') {
       removeSlainWordFromRoom(word);
     }
-    renderVocab();
+    renderVocab(true);
     renderToday();
     toast(`「${word.kanji || word.kana}」已斩，可在已斩词库恢复`);
     const container = room.open ? $('#lessonContent') : $('#vocabMount');
@@ -3890,7 +3962,7 @@
       }
     }
     try { bumpQuest('vocab', 1); } catch (_) {}
-    renderVocab();
+    renderVocab(true);
     applyPrefs();
   }
 
@@ -4133,7 +4205,14 @@
       toast(`「${word.kanji || word.kana}」已恢复，可继续练习`);
       return;
     }
-    if (t.dataset.vtab) { state.vocabTab = t.dataset.vtab; reviewState.flipped = false; save(); renderVocab(); return; }
+    if (t.dataset.vtab) {
+      const enteringReview = t.dataset.vtab === 'due' && state.vocabTab !== 'due';
+      state.vocabTab = t.dataset.vtab;
+      reviewState.flipped = false;
+      save();
+      renderVocab(enteringReview);
+      return;
+    }
     if (t.dataset.openjlptStudyLevel) { startOpenJlptSession(t.dataset.openjlptStudyLevel); return; }
     if (t.dataset.openjlptBlock) { startOpenJlptSession(t.dataset.openjlptBlock); return; }
     if (t.dataset.openjlptStudyBlock) {
@@ -4164,7 +4243,7 @@
       reviewState.extraPool = shuffle(src).slice(0, 5);
       reviewState.extraIndex = 0;
       reviewState.flipped = false;
-      renderVocab();
+      renderVocab(true);
       return;
     }
     if (t.dataset.level) { vocabLevelFilter = t.dataset.level; renderVocab(); return; }
@@ -4313,8 +4392,10 @@
     if (t.hasAttribute('data-close-to-review')) {
       state.vocabTab = 'due';
       currentView = 'vocab';
+      reviewState.flipped = false;
       save();
       closeRoom();
+      renderVocab(true);
       return;
     }
   });
@@ -4375,6 +4456,7 @@
       else renderKana();
       return;
     }
+    if (e.target.matches('[data-toggle-autoplay]')) { setAutoPlayAudio(e.target.checked); return; }
     if (e.target.id === 'soundToggleProfile') {
       state.sound = e.target.checked;
       save();
@@ -4405,7 +4487,7 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if ($('#vocabBlockSetup')?.open) return;
+    if ($('#vocabBlockSetup')?.open || $('#cloudSyncModal')?.open) return;
     if (e.target?.matches?.('[data-shadow]') && (e.key === 'Enter' || e.code === 'Space')) return;
     if (e.isComposing || e.target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
     if (e.key.toLowerCase() === 'z' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
@@ -4462,6 +4544,8 @@
   });
 
   window.__kotoHandleBack = function () {
+    const cloud = $('#cloudSyncModal');
+    if (cloud?.open) { cloud.close(); return true; }
     const setup = $('#vocabBlockSetup');
     if (setup?.open) { setup.close(); return true; }
     if ($('#celebrateOverlay')?.classList.contains('open')) { closeCelebrate(); return true; }
@@ -4512,6 +4596,7 @@
   }
 
   function stopAudio() {
+    clearTimeout(autoPlayTimer);
     speechRequestId++;
     pendingTtsRequest = null;
     clearTimeout(speakTimer);
@@ -5390,6 +5475,7 @@
         '<button class="button primary today-cta" data-today-cta>' + esc(rec.cta) + ' →</button>' +
       '</article>' +
 
+      cloudEntry('today') +
       '<div class="daily-quests">' +
         '<div class="section-head"><h2 class="section-title">每日朱印 · 任选 3 项即圆满 (' + Math.min(3, completedQuestCount()) + '/3)</h2><span class="section-sub">四选三 · 第四项仍可获得经验</span></div>' +
         '<div class="quest-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,max(220px,45%)),1fr))">' + QUESTS.map(questRow).join('') + '</div>' +
@@ -5418,8 +5504,9 @@
     }
     if (rec.kind === 'review') {
       state.vocabTab = 'due';
+      reviewState.flipped = false;
       setView('vocab');
-      renderVocab();
+      renderVocab(true);
       return;
     }
     if (rec.kind === 'vocab-batch') { startVocabSession(); return; }
@@ -5557,6 +5644,7 @@
           '<div class="rank-ladder">' + ladder + '</div>' +
         '</div>' +
       '</div>' +
+      cloudEntry('studio') +
       '<div class="subtabs">' +
         [['rank', '朱印成就 (' + state.achievements.length + '/' + ACHIEVEMENTS.length + ')'], ['telemetry', '研究证据'], ['tools', '案头道具'], ['prefs', '偏好与数据'], ['feedback', '意见反馈']].map(([k, t]) =>
           '<button class="pill ' + (studioTab === k ? 'active' : '') + '" data-studio-tab="' + k + '">' + t + '</button>').join('') +
@@ -6101,8 +6189,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.2.1';
-  const APP_BUILD = 421;
+  const APP_VERSION = '4.2.2';
+  const APP_BUILD = 422;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;
@@ -6540,7 +6628,7 @@
         <button type="button" class="${cloudAuthMode === 'login' ? 'active' : ''}" data-cloud-mode="login">登录同步</button>
         <button type="button" class="${cloudAuthMode === 'signup' ? 'active' : ''}" data-cloud-mode="signup">免费注册</button>
       </div>
-      <form class="cloud-auth-form" id="cloudAuthForm">
+      <form class="cloud-auth-form" data-cloud-form="${cloudAuthMode}">
         <input type="text" name="account" autocomplete="username" placeholder="用户名（3位以上字母数字）或邮箱" required ${cloudAuthBusy ? 'disabled' : ''}>
         <input type="password" name="password" autocomplete="${cloudAuthMode === 'signup' ? 'new-password' : 'current-password'}" placeholder="${cloudAuthMode === 'signup' ? '设置密码（至少 6 位）' : '输入密码'}" minlength="6" required ${cloudAuthBusy ? 'disabled' : ''}>
         <button type="submit" class="button primary" ${cloudAuthBusy ? 'disabled' : ''}>${cloudAuthBusy ? '处理中…' : (cloudAuthMode === 'signup' ? '注册并同步' : '登录并同步')}</button>
@@ -6549,19 +6637,56 @@
     `;
   }
 
+  function cloudEntry(place) {
+    const st = window.KotoCloudSync?.getStatus();
+    const today = place === 'today';
+    if (!st || (today && (st.loggedIn || state.cloudBannerDismissed))) {
+      return `<div data-cloud-entry="${place}" hidden></div>`;
+    }
+    const status = { syncing: '同步中…', synced: '已同步', error: '同步异常', offline: '离线待同步' };
+    const message = st.loggedIn
+      ? esc(st.accountLabel || '已登录用户') + ' · ' + (status[st.state] || '云端已连接')
+      : today ? '登录云账号，跨设备自动同步进度与词库' : '云同步账号 · 登录后电脑 / 手机进度自动合并';
+    return `<div data-cloud-entry="${place}" class="cloud-entry">
+      <span>☁ ${message}</span>
+      ${st.loggedIn ? `<button class="button primary" data-cloud-sync-now ${st.state === 'syncing' ? 'disabled' : ''}>立即同步</button>` : ''}
+      <button class="button ${st.loggedIn ? '' : 'primary'}" data-open-cloud-modal>${st.loggedIn ? '管理账号' : '登录 / 注册'}</button>
+      ${today ? '<button class="cloud-close" data-dismiss-cloud-banner aria-label="暂不显示">×</button>' : ''}
+    </div>`;
+  }
+
   function refreshCloudSyncCard() {
-    const card = $('#cloudSyncCard');
-    if (card) card.innerHTML = renderCloudSyncCardHtml();
+    $$('[data-cloud-entry]').forEach(el => { el.outerHTML = cloudEntry(el.dataset.cloudEntry); });
+    $$('#cloudSyncCard, #cloudSyncModal[open] .cloud-content').forEach(card => {
+      card.innerHTML = renderCloudSyncCardHtml();
+    });
   }
 
   function initCloudSync() {
     const cs = window.KotoCloudSync;
     if (!cs) return;
-    cs.onStatusChange(() => refreshCloudSyncCard());
+    const modal = $('#cloudSyncModal');
+    const content = modal.querySelector('.cloud-content');
+    modal.addEventListener('close', () => { content.innerHTML = ''; });
+    modal.addEventListener('click', ev => {
+      if (ev.target === modal || ev.target.closest('[data-close-cloud]')) modal.close();
+    });
+    cs.onStatusChange(refreshCloudSyncCard);
 
     document.addEventListener('click', async (ev) => {
+      if (ev.target.closest('[data-dismiss-cloud-banner]')) {
+        state.cloudBannerDismissed = true;
+        save();
+        ev.target.closest('[data-cloud-entry]').outerHTML = cloudEntry('today');
+        return;
+      }
+      if (ev.target.closest('[data-open-cloud-modal]')) {
+        content.innerHTML = renderCloudSyncCardHtml();
+        modal.showModal();
+        return;
+      }
       const modeBtn = ev.target.closest('[data-cloud-mode]');
-      if (modeBtn) {
+      if (modeBtn && !cloudAuthBusy) {
         cloudAuthMode = modeBtn.dataset.cloudMode === 'signup' ? 'signup' : 'login';
         cloudAuthError = '';
         refreshCloudSyncCard();
@@ -6582,9 +6707,10 @@
     });
 
     document.addEventListener('submit', async (ev) => {
-      const form = ev.target.closest('#cloudAuthForm');
-      if (!form || cloudAuthBusy) return;
+      const form = ev.target.closest('[data-cloud-form]');
+      if (!form) return;
       ev.preventDefault();
+      if (cloudAuthBusy) return;
       const account = (form.querySelector('input[name="account"]')?.value || '').trim();
       const password = form.querySelector('input[name="password"]')?.value || '';
       cloudAuthBusy = true;

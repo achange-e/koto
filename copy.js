@@ -173,5 +173,9 @@ const MILESTONES = [
   ['4.2.1','2026.12.16',
     ['全8,421音をNanami音声に統一・4択3朱印','二モデル交差監査で「一昨年・お姉さん・開く・私」等の読み違いを特定。全7,295語と多読391文をカタカナ指定のNanamiオフライン音声（計8,421音）へ統一し、毎日の朱印も4択3の自由選択に改めました。'],
     ['8,421 unified Nanami clips & 3-of-4 stamps','A two-model audit caught kanji-to-TTS misreadings on words like 一昨年 and 開く. All 7,295 OpenJLPT headwords and 391 reading sentences now ship as verified offline Nanami audio (8,421 clips), paired with flexible 3-of-4 daily quests.'],
-    ['全库 8,421 音统一七海原声与 4 选 3 自由朱印','双模型交叉审计根治 一昨年、お姉さん、開く、私 等读音错配；N5–N1 全部 7,295 词与 391 句分级阅读统一为原装七海离线音频（8,421 条），每日朱印升级为 4 选 3 自由模式。']]
+    ['全库 8,421 音统一七海原声与 4 选 3 自由朱印','双模型交叉审计根治 一昨年、お姉さん、開く、私 等读音错配；N5–N1 全部 7,295 词与 391 句分级阅读统一为原装七海离线音频（8,421 条），每日朱印升级为 4 选 3 自由模式。']],
+  ['4.2.2','2026.12.21',
+    ['切替自動発音スイッチと低干渉な同期導線','利用者からの要望を受け、単語・聴解の自動発音スイッチ（初期OFF・ネタバレ保護）を各学習画面と設定に実装。クラウド同期も「今日」の閉じられる帯と書房トップから迷わず開けるよう整理しました。'],
+    ['Optional auto-play audio & low-friction account entry','Added an opt-in (default OFF) spoiler-safe auto-play audio toggle across vocab, SRS review, endless drills, and listening flows, plus a dismissible Today banner and top-of-Studio cloud sync strip opening a shared modal.'],
+    ['可选切题自动发音与低打扰云账号入口','响应社区反馈，上线默认关闭、遵守防剧透规则的「切题自动发音」开关（覆盖词块、到期复习、无限刷与听力）；优化云账号发现路径，在「今日」提供可永久关闭轻横幅并在「書房」首屏置顶直达弹窗。']]
 ];

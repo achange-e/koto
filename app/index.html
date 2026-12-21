@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="KOTO">
   <meta name="format-detection" content="telephone=no">
   <meta name="referrer" content="no-referrer">
-  <title>KOTO 4.2.1 · こと和紙書房</title>
+  <title>KOTO 4.2.2 · こと和紙書房</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -24,7 +24,7 @@
     <aside class="sidebar" aria-label="主导航">
       <div class="brand-lockup">
         <div class="hanko brand-mark">こと</div>
-        <div><strong>KOTO 4.2.1</strong><span>こと · 和紙書房</span></div>
+        <div><strong>KOTO 4.2.2</strong><span>こと · 和紙書房</span></div>
       </div>
       <nav class="side-nav">
         <button class="nav-item active" data-view="today"><span>今</span><b>今日</b><small>10分钟修业</small></button>
@@ -45,7 +45,7 @@
 
     <main class="main-shell">
       <header class="topbar">
-        <div class="mobile-brand"><div class="hanko brand-mark">こと</div><strong>KOTO 4.2.1</strong></div>
+        <div class="mobile-brand"><div class="hanko brand-mark">こと</div><strong>KOTO 4.2.2</strong></div>
         <div class="welcome">
           <div class="eyebrow" id="todayDate"></div>
           <h1 id="greeting">こんにちは</h1>
@@ -84,6 +84,12 @@
     <div class="lesson-content" id="lessonContent"></div>
   </div>
 
+  <dialog id="cloudSyncModal" aria-label="云端账号与进度同步">
+    <div class="cloud-modal-body">
+      <button class="cloud-close" data-close-cloud aria-label="关闭">×</button>
+      <div class="cloud-content"></div>
+    </div>
+  </dialog>
   <dialog class="vocab-block-setup" id="vocabBlockSetup" aria-labelledby="vocabBlockSetupTitle"></dialog>
   <div class="onboarding-overlay" id="onboardingOverlay" aria-hidden="true"></div>
   <div class="celebrate-overlay" id="celebrateOverlay" aria-hidden="true"></div>

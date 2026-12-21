@@ -384,6 +384,14 @@
     // Keep local UI prefs unless local is brand-new
     const base = isFreshLocal(loc) ? Object.assign({}, loc, rem) : Object.assign({}, rem, loc);
 
+    // A new install can change playback before earning XP. Keep the latest explicit choice.
+    const localTime = Number(loc.autoPlayAudioChangedAt) || 0;
+    const remoteTime = Number(rem.autoPlayAudioChangedAt) || 0;
+    if (localTime || remoteTime) {
+      base.autoPlayAudio = (remoteTime > localTime ? rem : loc).autoPlayAudio === true;
+      base.autoPlayAudioChangedAt = Math.max(localTime, remoteTime);
+    }
+    base.cloudBannerDismissed = !!(loc.cloudBannerDismissed || rem.cloudBannerDismissed);
     base.onboarded = !!(loc.onboarded || rem.onboarded);
     base.xp = Math.max(Number(loc.xp) || 0, Number(rem.xp) || 0);
     base.streak = Math.max(Number(loc.streak) || 0, Number(rem.streak) || 0);
