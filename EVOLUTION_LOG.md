@@ -1,5 +1,14 @@
 ﻿# KOTO 演化日志与项目修改资料
 
+## 2026-12-26 · KOTO 4.2.3 老旧安卓 WebView 白屏根治、拗音片假名修正与介绍页三语数据对齐
+
+- **动因（B 站评论区三则真实用户反馈）**：① 安卓用户反馈打开 APK 停在纯米白背景、点任何位置无反应；② 用户反馈五十音速查总表拗音出现「平假名 + 片假名」奇怪混搭（`きャ / しャ / ちャ`）；③ iOS 用户找不到苹果安装指引中的底部「分享（↑）」按钮；同时介绍页统计口径与缓存文案仍残留旧版 `1,599` 条音频表述。
+- **核心修复**：
+  - **四层根治老旧安卓 WebView 白屏**：① `app.js` 全面清零 ES2022 `Object.hasOwn()`（6 处）、ES2021 `??=`（3 处）与 `.at(-1)`（1 处），并为原生 `<dialog>.showModal()` 增加 `openDialogSafe` / `closeDialogSafe` 回退；② `index.html` 在业务脚本前插入纯 ES5 兼容垫片（`Object.hasOwn` / `Object.fromEntries` / `Array.prototype.at/flat/flatMap` / `String.prototype.replaceAll/matchAll` / `globalThis`）与 3.2 秒启动异常自检诊断卡片（展示具体报错、WebView 版本、重试与浏览器打开在线版入口）；③ `android-app/build-apk.ps1` 构建期接入 `esbuild --target=chrome66` 自动降级转译 `app.js`、`cloud-sync.js`、`shadow-eval.js`、`data/kana_course.js`，使打进 APK 的脚本 `?.` / `??=` / `Object.hasOwn` 全部归零，兼容 Android 7+ / WebView 66–92；④ `styles.css` / `v4-experience.css` 为关键全屏浮层的 `inset: 0` 补齐 `top/right/bottom/left: 0` 回退及 `dialog.dialog-fallback-open` 兜底样式。
+  - **修复 33 个拗音片假名混搭**：定位 `outputs/koto/data/kana_course.js` 第 85 行只替换了小 `ゃゅょ` 而遗漏首假名转片假名，修复全部 33 个拗音的 `kata`（`きャ→キャ` 等）与 `kataOrigin`（`キ+小ゃ→キ+小ャ` 等），校验全库平假名混入 `0`。
+  - **苹果 Safari 指引与介绍页数据全量更新**：`app.js` 与 `koto-pages/copy.js`（日/英/中）均在苹果安装第 1 步醒目提示「若从 B 站/微信内置浏览器打开，先点右上角 `···` → 在 Safari 中打开」；同步将介绍页 `index.html` / `copy.js` / `showcase.js` / `README.md` / `version.json` 全部对齐至 **v4.2.3** 与 **8,421 条统一七海离线音频**（含 391 句分级阅读 100% 离线与离线 YIN F0 评分口径），并修正 `showcase.js` `.at(-1)` 兼容写法。
+- **验证与产物**：`node --check` 全部 JS 0 错；无头 Chrome 模拟老版 WebView（注入删除 `Object.hasOwn` / `at` / `fromEntries` / `flat` / `flatMap` / `replaceAll`）实测 0 报错启动、33 个拗音格子 0 混搭、360px/393px 昼夜双主题 0 溢出；介绍页日/英/中三语 0 报错且旧口径 `1,599` 清零。发布 `KOTO-4.2.3.apk`（53,209,919 B / 50.7 MB，`versionCode=423`，原密钥 v2/v3 验签通过，`dist/app.js` `?.`/`??=`/`Object.hasOwn` 均为 0）与 `KOTO-4.2.3.exe`（53,466,112 B / 51.0 MB，桌面快捷方式已同步），同步 `sw.js` (`koto-app-v4.2.3-b423`)、GitHub Release `v4.2.3` 与 `koto-pages`。
+
 ## 2026-12-21 · KOTO 4.2.2 可选切题自动发音开关与低打扰云同步账号入口
 
 - **动因（B 站社区真实用户反馈 + 账号发现性优化）**：① B 站评论区用户反馈安卓端切到下一个单词或听力题时希望支持自动播放音频（或提供开关），省去逐词手动点喇叭；② 云同步账号入口此前藏在「書房 → 偏好与数据」二级标签深处，新用户不易发现，同时作者要求「一眼能发现但不要常驻顶栏烦人」。

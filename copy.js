@@ -2,14 +2,14 @@
 // Japanese stimuli and Chinese glosses intentionally keep their original language.
 const COPY = {
   ja: {
-    download:'PDFをダウンロード', scope:'教材の内訳と集計範囲', scopeNote:'7,295語はOpenJLPTの5段階の語彙です。精選480語は別に収録しています。模試は180点満点の5回分（計112問）とN5・N4の筆記各35問です。筆記の100点満点の成績はJLPTの公式得点に換算できません。多読教材は物語12編と会話18編です。音声1,599点はオフラインで使える日本語合成音声のファイル数です。N3の新作会話は文ごとに音声を取得します。',
+    download:'PDFをダウンロード', scope:'教材の内訳と集計範囲', scopeNote:'7,295語はOpenJLPTの5段階の語彙です。精選480語は別に収録しています。模試は180点満点の5回分（計112問）とN5・N4の筆記各35問です。筆記の100点満点の成績はJLPTの公式得点に換算できません。多読教材は物語12編と会話18編（全391文）です。オフライン音声8,421点はすべてja-JP-NanamiNeuralで統一収録しており、仮名114音・精選480語・OpenJLPT 7,295語・多読391文と模試聴解を100%カバーしています。',
     demoLinks:['教材制作','音声設計'],abstract:'中国語の意味と仮名の四択だけを示し、日本語の漢字と音声は解答後に提示します。字形からの意味推測と読みの想起を分けて考えるための設計です。',
     abstractVoice:'三段階の再生速度で見本を聴き、最長30秒の自分の録音と交互に再生します。自分の声は等速で聴きます。',
     title:'日本語学習システムのデザイン研究', nav:['作品概要','体験デモ','開発の軌跡','研究課題','関連作品'],
     menu:'目次',close:'閉じる',toLight:'和紙の昼に切り替える',toDark:'墨染の夜に切り替える',back:'ページ上部へ',
     headline:'漢字から、音へ。', intro:'中国語母語話者のための日本語学習システム。<br>字を見て意味がわかる。その先の、音を思い出す力を問う。',
     author:'放送・司会芸術専攻（学部）', ai:'AIとの協働開発', study:'N=1 の縦断的デザイン実践',
-    open:'オンライン書房を開く',try:'デモを試す',downloadsLabel:'オフライン版ダウンロード',dlWin:'PC 版を入手',dlWinMeta:'Windows · 51.1 MB',dlApk:'スマホ版を入手',dlApkMeta:'Android · 50.7 MB',dlApple:'Apple 版（PWA）',dlAppleMeta:'iPhone · iPad · Mac',appleTitle:'Apple 端末で独立アプリとして使う',appleLead:'App Store の審査や7日ごとの再署名は不要。ホーム画面／Dock に追加するだけで、全画面・オフライン音声・マイク録音採点がそのまま使えます。',appleSteps:[['iPhone / iPad（Safari）','下のボタンからオンライン書房を開き、画面下の「共有（↑）」→「ホーム画面に追加」をタップ。'],['オフライン音声を保存','書房の「書・書房 → 偏好与数据」から仮名114音または全1,599音を一括キャッシュできます。'],['Mac（Safari 17+ / Chrome）','メニューの「ファイル → Dock に追加」（Chrome はアドレスバーのインストール）で単独アプリ化。']],appleOpenNow:'オンライン書房を開いて追加する',dlRouteLabel:'回線',dlRoutes:['中国高速 1','中国高速 2','中国高速 3','GitHub 公式'],stats:[['語','中国語訳を全件照合（100%）'],['点','オフライン日本語音声'],['課','未習事項を出さない文法教材'],['回分','JLPT 模試・全182問'],['編','多読教材・全391文']],
+    open:'オンライン書房を開く',try:'デモを試す',downloadsLabel:'オフライン版ダウンロード',dlWin:'PC 版を入手',dlWinMeta:'Windows · 51.0 MB',dlApk:'スマホ版を入手',dlApkMeta:'Android · 50.7 MB',dlApple:'Apple 版（PWA）',dlAppleMeta:'iPhone · iPad · Mac',appleTitle:'Apple 端末で独立アプリとして使う',appleLead:'App Store の審査や7日ごとの再署名は不要。ホーム画面／Dock に追加するだけで、全画面・オフライン音声・マイク録音採点がそのまま使えます。',appleSteps:[['iPhone / iPad（必ず Safari で開く）','下のボタンから書房を開きます。Bilibili・WeChat 等のアプリ内ブラウザでは共有ボタンが出ないため、右上の「···」→「Safari で開く」を選んでから、画面下の「共有（↑）」→「ホーム画面に追加」をタップ。'],['オフライン音声を保存','書房の「書・書房 → 偏好与数据」から仮名114音または全8,421音を一括キャッシュできます。'],['Mac（Safari 17+ / Chrome）','メニューの「ファイル → Dock に追加」（Chrome はアドレスバーのインストール）で単独アプリ化。']],appleOpenNow:'オンライン書房を開いて追加する',dlRouteLabel:'回線',dlRoutes:['中国高速 1','中国高速 2','中国高速 3','GitHub 公式'],stats:[['語','中国語訳を全件照合（100%）'],['点','統一 Nanami オフライン音声'],['課','未習事項を出さない文法教材'],['回分','JLPT 模試・全182問'],['編','多読教材・全391文（全音声付）']],
     headings:['漢字を隠すと、読めますか。','教材をつくる、基準をつくる。','一拍ずつ、声を聴く。','学び方を変えた転機','四つの研究課題','作品一覧'],
     demoIntro:'同じ単語で二つの問いに答えてください。最初は日本語の漢字から意味を、次は中国語の意味から読みを選びます。',
     traditional:'漢字を見る',hidden:'漢字を隠す',promptA:'中国語の意味を選んでください',promptB:'日本語の読みを選んでください',word:'単語',next:'次の単語',reset:'やり直す',
@@ -27,7 +27,7 @@ const COPY = {
     voice:'見本を聴く',beats:'一拍ずつ聴く',speed:'再生速度',phonetic:'分拍再生は ×0.7 固定。見本は日本語合成音声（Nanami）です。',audioErr:'音声を再生できません。音声ファイルをご確認ください。',
     shadow:'シャドーイング',shadowIntro:'手本と自分の声を交互に聴いて、間とリズムを比べます。',
     flow:['手本','録音','自分の声','交互に再生'],flowInfo:['見本の音声は選んだ速度で再生します。','入力レベルと時間を見ながら、最長30秒まで録音できます。','自分の声は常に等速で再生します。','手本に続けて自分の声を聴きます。録音は画面を離れると破棄されます。'],
-    schema:'操作の模式図',mic:'録音機能は書房で利用できます。この図ではマイクを使用しません。自動採点はありません。',
+    schema:'操作の模式図',mic:'録音とオフライン YIN F0 音響比較は書房本体で利用できます。この図ではマイクを使用しません。',
     telemetry:'N=1 学習記録',instrument:'計測画面の見本・長期データは未掲載',instrumentNote:'長期観察の初回測定値は未確定です。空欄はデータ未掲載を示します。',
     columns:['出題条件','解答数','正答率','反応時間の中央値'],with:'漢字あり',without:'漢字なし',more:'計測の範囲と記録方法',
     method:'連続練習と単語ブロックの確認テストが対象です。120 ms未満は120 ms、60,000 msを超えると上限値を記録し、平均反応時間からのみ除外します。件数と正答率は累計、中央値と明細は直近1,500件。仮名の文字数で拍数を近似し、1–2、3、4、5以上に分類します。書房からJSON／CSVで出力できます。',
@@ -37,14 +37,14 @@ const COPY = {
     main:'日本語学習システム',sister:'姉妹作品',keigo:'敬語チェッカー',project:'五十音から読解、模試、音声練習までを一つの書房に。',keigoDesc:'相手と場面を意識して、日本語の敬語表現を見直すためのツール。',visit:'作品を開く',print:'A4 作品概要を印刷',brief:'作品概要',design:'設計の要点',source:'出典',provenance:'語彙データは evanclan / OpenJLPT（CC BY-SA 4.0）を加工。',last:'研究・開発記録',authorRole:'担当　課題設定・学習設計・教材の品質基準・検証'
   },
   en: {
-    download:'Download PDF',scope:'What the counts include',scopeNote:'The 7,295 entries are from the five OpenJLPT levels. There are 480 separately curated entries. Five 180-point practice tests contain 112 items, plus 35 each in the N5 and N4 written mocks. The 100-point written scores cannot be converted to official JLPT results. The reading library has 12 stories and 18 dialogues. The 1,599 offline clips use Japanese speech synthesis. New N3 dialogue sentences use audio on demand.',
+    download:'Download PDF',scope:'What the counts include',scopeNote:'The 7,295 entries are from the five OpenJLPT levels. There are 480 separately curated entries. Five 180-point practice tests contain 112 items, plus 35 each in the N5 and N4 written mocks. The 100-point written scores cannot be converted to official JLPT results. The reading library has 12 stories and 18 dialogues (391 sentences). All 8,421 offline clips use unified ja-JP-NanamiNeural audio, covering 100% of kana, curated words, OpenJLPT N5–N1 headwords, mock listening, and all 391 reading sentences.',
     demoLinks:['Content review','Sound design'],abstract:'A Chinese gloss prompts four kana choices. Delaying Japanese kanji and audio until submission distinguishes guessing the meaning from recognizing the reading.',
     abstractVoice:'Learners can hear a model at three speeds and alternate it with up to 30 seconds of their own speech, played back at its original speed.',
     title:'Designing a Japanese learning system',nav:['Overview','Live demos','Evolution','Research','Projects'],
     menu:'Contents',close:'Close',toLight:'Switch to washi day',toDark:'Switch to ink night',back:'Back to top',
     headline:'From kanji to sound.',intro:'A Japanese learning system for Chinese speakers.<br>Recognizing a word is one thing. Can you recall its sound?',
     author:'Broadcasting & Hosting undergraduate',ai:'AI collaboration',study:'N=1 longitudinal design',
-    open:'Open the study',try:'Try the demo',downloadsLabel:'Offline client downloads',dlWin:'Desktop App',dlWinMeta:'Windows · 51.1 MB',dlApk:'Mobile App',dlApkMeta:'Android · 50.7 MB',dlApple:'Apple App (PWA)',dlAppleMeta:'iPhone · iPad · Mac',appleTitle:'Install KOTO on Apple devices',appleLead:'No sideloading or 7-day re-signing. Add KOTO to your Home Screen or Dock for a full-screen offline app with shadowing microphone & scoring.',appleSteps:[['iPhone / iPad (Safari)','Open KOTO Study below, tap the Share button (↑), then tap “Add to Home Screen”.'],['Cache offline audio','Inside Studio → Preferences, tap to cache all 114 kana clips or all 1,599 offline audio files.'],['Mac (Safari 17+ / Chrome)','Choose File → Add to Dock in Safari (or Install in Chrome) for a standalone macOS app.']],appleOpenNow:'Open KOTO Study in Safari',dlRouteLabel:'Mirror',dlRoutes:['CN Fast 1','CN Fast 2','CN Fast 3','GitHub'],stats:[['words','100% of Chinese glosses reviewed'],['clips','Offline Japanese audio'],['lessons','Grammar taught before testing'],['tests','JLPT practice · 182 questions'],['texts','Graded reading · 391 sentences']],
+    open:'Open the study',try:'Try the demo',downloadsLabel:'Offline client downloads',dlWin:'Desktop App',dlWinMeta:'Windows · 51.0 MB',dlApk:'Mobile App',dlApkMeta:'Android · 50.7 MB',dlApple:'Apple App (PWA)',dlAppleMeta:'iPhone · iPad · Mac',appleTitle:'Install KOTO on Apple devices',appleLead:'No sideloading or 7-day re-signing. Add KOTO to your Home Screen or Dock for a full-screen offline app with shadowing microphone & scoring.',appleSteps:[['iPhone / iPad (use Safari)','Open KOTO Study below. If opened inside Bilibili/WeChat, tap “···” → “Open in Safari” first; then tap Safari’s bottom Share button (↑) → “Add to Home Screen”.'],['Cache offline audio','Inside Studio → Preferences, tap to cache all 114 kana clips or all 8,421 unified Nanami offline audio files.'],['Mac (Safari 17+ / Chrome)','Choose File → Add to Dock in Safari (or Install in Chrome) for a standalone macOS app.']],appleOpenNow:'Open KOTO Study in Safari',dlRouteLabel:'Mirror',dlRoutes:['CN Fast 1','CN Fast 2','CN Fast 3','GitHub'],stats:[['words','100% of Chinese glosses reviewed'],['clips','Unified Nanami offline audio'],['lessons','Grammar taught before testing'],['tests','JLPT practice · 182 questions'],['texts','Graded reading · 391 offline clips']],
     headings:['Can you read it without kanji?','Who checks the material?','Listen, one beat at a time.','Turning points','Four research questions','Selected projects'],
     demoIntro:'Answer twice for the same word. First pick the Chinese meaning of the Japanese word. Then use only the Chinese gloss to choose the reading.',
     traditional:'Kanji visible',hidden:'Kanji hidden',promptA:'Choose the Chinese meaning',promptB:'Choose the Japanese reading',word:'Word',next:'Next word',reset:'Retry',
@@ -62,7 +62,7 @@ const COPY = {
     voice:'Play sample',beats:'Beat by beat',speed:'Playback speed',phonetic:'Individual beats play at ×0.7. The reference is a synthetic Japanese voice (Nanami).',audioErr:'Audio unavailable. Check the local audio files.',
     shadow:'Shadowing',shadowIntro:'Listen to the model and your own voice in turn. Compare pauses and rhythm.',
     flow:['Model','Record','Your voice','Alternate'],flowInfo:['Play the model at the selected speed.','Watch the level and timer while recording for up to 30 seconds.','Your recording plays at its original speed.','Hear the model and then yourself. Leaving the exercise clears the recording.'],
-    schema:'Interactive diagram',mic:'Recording is available in the study. This diagram keeps your microphone off. There is no automatic pronunciation score.',
+    schema:'Interactive diagram',mic:'Recording and offline YIN F0 acoustic pitch comparison are available inside the study app. This diagram keeps your microphone off.',
     telemetry:'N=1 learning log',instrument:'Instrument preview · Longitudinal data pending',instrumentNote:'The first real baseline is pending. Dashes represent unreported observations.',
     columns:['Japanese cue','Answers','Accuracy','Median RT'],with:'With kanji',without:'No kanji',more:'Scope and recording protocol',
     method:'Continuous vocabulary drills and block quizzes only. Times below 120 ms are floored. Values above 60,000 ms are capped, flagged and omitted only from the mean time. Counts and accuracy are cumulative. Medians and details use the latest 1,500 responses. Kana character count approximates length in morae (1–2, 3, 4, 5+). JSON and CSV exports are available in the study.',
@@ -72,14 +72,14 @@ const COPY = {
     main:'Japanese learning system',sister:'Companion project',keigo:'Japanese honorifics checker',project:'Kana, reading, mock exams and spoken practice in one study.',keigoDesc:'A tool for reviewing Japanese honorifics with the listener and context in mind.',visit:'Open project',print:'Print A4 brief',brief:'Project brief',design:'Design decisions',source:'Source',provenance:'Adapted vocabulary from evanclan / OpenJLPT (CC BY-SA 4.0).',last:'Research and development log',authorRole:'Role — Problem framing, learning design, quality criteria and testing'
   },
   zh: {
-    download:'下载 PDF',scope:'教材构成与统计口径',scopeNote:'7,295 词指 OpenJLPT 五级分级词库，另有 480 个精编词。五套 180 分卷合计 112 题，另有 N5、N4 笔试各 35 题。笔试百分制分数不能换算成 JLPT 官方成绩。阅读含 12 篇故事与 18 篇对话。1,599 条指清单收录的离线日语合成音频文件，新增 N3 对话的整句音频按需获取。',
+    download:'下载 PDF',scope:'教材构成与统计口径',scopeNote:'7,295 词指 OpenJLPT 五级分级词库，另有 480 个精编词。五套 180 分卷合计 112 题，另有 N5、N4 笔试各 35 题。笔试百分制分数不能换算成 JLPT 官方成绩。阅读含 12 篇故事与 18 篇对话（共 391 句）。8,421 条离线音频均由微软原装 ja-JP-NanamiNeural 统一录制，100% 覆盖五十音、480 核心词、7,295 OpenJLPT 词、模考听力与全部 391 句分级阅读。',
     demoLinks:['内容质检','声音设计'],abstract:'只呈现中文释义和四个假名选项，提交后才显示日语汉字并播放读音，用于区分看字猜义与读音提取。',
     abstractVoice:'三档语速播放示范音，可与最长 30 秒的自录交替回听。自录始终以原速播放，便于对比停顿与节奏。',
     title:'日语学习系统设计研究',nav:['作品概览','交互体验','演化历程','研究问题','作品矩阵'],
     menu:'目录',close:'关闭',toLight:'切换至和纸昼',toDark:'切换至墨染夜',back:'回到页首',
     headline:'从汉字，到声音。',intro:'为中文母语者设计的日语学习系统。<br>看字就懂的词，遮住汉字，还能想起它的读音吗？',
     author:'播音与主持艺术专业本科生',ai:'AI 协同开发',study:'N=1 纵向设计实践',
-    open:'进入在线书房',try:'体验交互演示',downloadsLabel:'离线客户端下载',dlWin:'下载电脑版',dlWinMeta:'Windows · 51.1 MB',dlApk:'下载手机版',dlApkMeta:'Android · 50.7 MB',dlApple:'苹果版（iOS / Mac）',dlAppleMeta:'iPhone · iPad · 离线 PWA',appleTitle:'在苹果设备上安装 KOTO',appleLead:'无需越狱、无需 7 天重签，添加到主屏幕 / 程序坞后即为全屏独立 App，支持离线学习、音频缓存与麦克风跟读评分，永久不过期。',appleSteps:[['iPhone / iPad（推荐用 Safari）','点下方打开书房 → 点底部「分享」按钮（↑）→ 选「添加到主屏幕」，桌面即出现「こと」图标。'],['一键缓存离线音频','打开书房进「書 · 書房 → 偏好与数据」，可一键缓存全部假名音（114 条）或全套 1,599 条音频，断网也能学。'],['Mac（Safari 17+ / Chrome）','Safari 顶部菜单点「文件 → 添加到程序坞」，或 Chrome 地址栏点安装图标，一键变独立桌面应用。']],appleOpenNow:'立即打开 KOTO 书房',dlRouteLabel:'下载线路',dlRoutes:['国内加速 1','国内加速 2','国内加速 3','GitHub 原链'],stats:[['词','中文释义 100% 复核'],['条','离线日语音频'],['节','零超纲语法课'],['套','JLPT 模考 · 共 182 题'],['篇','分级阅读 · 共 391 句']],
+    open:'进入在线书房',try:'体验交互演示',downloadsLabel:'离线客户端下载',dlWin:'下载电脑版',dlWinMeta:'Windows · 51.0 MB',dlApk:'下载手机版',dlApkMeta:'Android · 50.7 MB',dlApple:'苹果版（iOS / Mac）',dlAppleMeta:'iPhone · iPad · 离线 PWA',appleTitle:'在苹果设备上安装 KOTO',appleLead:'无需越狱、无需 7 天重签，添加到主屏幕 / 程序坞后即为全屏独立 App，支持离线学习、音频缓存与麦克风跟读评分，永久不过期。',appleSteps:[['iPhone / iPad（必须用系统自带 Safari）','点下方打开书房；若从 B 站 / 微信等内置浏览器点开，请先点右上角「···」选「在 Safari 中打开」，再点 Safari 底部正中间的「分享」按钮（↑）→ 选「添加到主屏幕」。'],['一键缓存离线音频','打开书房进「書 · 書房 → 偏好与数据」，可一键缓存全部假名音（114 条）或全套 8,421 条七海离线音频，断网也能学。'],['Mac（Safari 17+ / Chrome）','Safari 顶部菜单点「文件 → 添加到程序坞」，或 Chrome 地址栏点安装图标，一键变独立桌面应用。']],appleOpenNow:'立即打开 KOTO 书房',dlRouteLabel:'下载线路',dlRoutes:['国内加速 1','国内加速 2','国内加速 3','GitHub 原链'],stats:[['词','中文释义 100% 复核'],['条','统一七海离线日语音频'],['节','零超纲语法课'],['套','JLPT 模考 · 共 182 题'],['篇','分级阅读 · 391 句全离线']],
     headings:['遮住汉字，你还会读吗？','谁在把关教学内容？','听见每一拍。','改变学习路径的转折','四个研究问题','作品矩阵'],
     demoIntro:'用同一个词，连续答两道题。先看日语汉字选中文意思，再只看中文释义选假名。',
     traditional:'看字猜义',hidden:'去汉字防剧透',promptA:'请选择中文释义',promptB:'请选择日语读音',word:'词条',next:'下一词',reset:'重试',
@@ -97,7 +97,7 @@ const COPY = {
     voice:'播放整词',beats:'分拍慢读',speed:'朗读语速',phonetic:'分拍慢读固定为 ×0.7。示范音来自日语合成声线 Nanami。',audioErr:'播放失败，请检查本地音频文件。',
     shadow:'播音跟读对比',shadowIntro:'交替回听示范音和自己的声音，比较停顿与节奏。',
     flow:['示范音','录音','自录音','交替回听'],flowInfo:['以所选语速播放示范音。','边看输入电平和计时，边录下跟读，最长 30 秒。','自录始终原速回放，保留真实节奏。','先听示范，再听自己的声音。离开练习后释放录音。'],
-    schema:'交互示意图',mic:'录音功能在书房内使用。本图不调用麦克风，系统尚无自动发音评分。',
+    schema:'交互示意图',mic:'录音与纯离线 YIN F0 音调曲线评分功能在书房本体内使用，本示意图不调用麦克风。',
     telemetry:'N=1 学习遥测',instrument:'仪器演示 · 待积累长期样本',instrumentNote:'首次真实采集的基线值待补。横线表示尚无可报告的数据。',
     columns:['日语题面','作答数','正确率','反应时中位数'],with:'含汉字',without:'去汉字',more:'采集范围与计时口径',
     method:'仅覆盖单词无限刷与词块自测。低于 120 ms 记为 120 ms，超过 60,000 ms 则封顶并标记，仅在计算平均反应时时排除。总数和正确率累计，明细与中位数取最近 1,500 条。按假名字符数近似计拍，分为 1–2、3、4、5+ 四档。可在书房离线导出 JSON 和 CSV。',
@@ -177,5 +177,9 @@ const MILESTONES = [
   ['4.2.2','2026.12.21',
     ['切替自動発音スイッチと低干渉な同期導線','利用者からの要望を受け、単語・聴解の自動発音スイッチ（初期OFF・ネタバレ保護）を各学習画面と設定に実装。クラウド同期も「今日」の閉じられる帯と書房トップから迷わず開けるよう整理しました。'],
     ['Optional auto-play audio & low-friction account entry','Added an opt-in (default OFF) spoiler-safe auto-play audio toggle across vocab, SRS review, endless drills, and listening flows, plus a dismissible Today banner and top-of-Studio cloud sync strip opening a shared modal.'],
-    ['可选切题自动发音与低打扰云账号入口','响应社区反馈，上线默认关闭、遵守防剧透规则的「切题自动发音」开关（覆盖词块、到期复习、无限刷与听力）；优化云账号发现路径，在「今日」提供可永久关闭轻横幅并在「書房」首屏置顶直达弹窗。']]
+    ['可选切题自动发音与低打扰云账号入口','响应社区反馈，上线默认关闭、遵守防剧透规则的「切题自动发音」开关（覆盖词块、到期复习、无限刷与听力）；优化云账号发现路径，在「今日」提供可永久关闭轻横幅并在「書房」首屏置顶直达弹窗。']],
+  ['4.2.3','2026.12.26',
+    ['旧Android WebView白画面修正・拗音カタカナ修正','実機報告を受け、Android System WebView 66–92でObject.hasOwnや??=等により起動時に白画面で操作不能になる不具合を修正（ES5ポリフィル＋esbuild chrome66変換＋起動エラー診断表示）。あわせて五十音表の拗音33音のカタカナ混在（きャ→キャ等）とiOS Safari案内を修正しました。'],
+    ['Legacy Android WebView fix & yoon katakana repair','Fixed blank unresponsive startup on older Android System WebView (66–92) caused by Object.hasOwn / ??= / ES2020 syntax via ES5 polyfills, esbuild chrome66 downleveling, and a startup diagnostic fallback; fixed all 33 mixed hiragana+katakana yoon entries (e.g. きャ→キャ) and clarified iOS Safari installation steps.'],
+    ['老旧安卓 WebView 白屏根治与拗音片假名修正','响应社区实测反馈：根治 Android System WebView 66–92 因 Object.hasOwn / ??= / 可选链语法导致的启动空白无响应（补齐 ES5 垫片 + APK 构建期 chrome66 转译 + 启动异常诊断卡片）；修复五十音总表 33 个拗音片假名首字混入平假名（きャ→キャ等），并优化苹果端 Safari 打开指引。']]
 ];

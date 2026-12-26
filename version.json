@@ -1,20 +1,20 @@
 {
-  "version": "4.2.2",
-  "build": 422,
-  "released": "2026-12-21",
-  "notes": "响应社区反馈升级：新增默认关闭的「切题自动发音」开关（书房偏好页及词块/复习/无限刷页内一键开关，严守防剧透规则）；优化云同步账号入口——今日首屏提供可永久关闭轻横幅、書房首屏置顶精简状态条直达登录弹窗，一眼能找到且不霸占顶栏。",
+  "version": "4.2.3",
+  "build": 423,
+  "released": "2026-12-26",
+  "notes": "社区反馈专项修复：根治老旧 Android System WebView (66–92) 因 ES2020–2022 语法导致启动纯白屏且点击无响应的问题（ES5 垫片 + APK 构建期 chrome66 转译 + 启动异常诊断卡片）；修复五十音总表 33 个拗音片假名首字混入平假名（きャ→キャ 等）；优化苹果端安装指引与介绍页最新数据口径（8,421 条统一七海离线音频）。",
   "android": {
-    "version": "4.2.2",
-    "build": 422,
+    "version": "4.2.3",
+    "build": 423,
     "size": "50.7 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.2/KOTO-4.2.2.apk",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.3/KOTO-4.2.3.apk",
     "page": "https://achange-e.github.io/koto/"
   },
   "windows": {
-    "version": "4.2.2",
-    "build": 422,
+    "version": "4.2.3",
+    "build": 423,
     "size": "51.0 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.2/KOTO-4.2.2.exe",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.3/KOTO-4.2.3.exe",
     "page": "https://achange-e.github.io/koto/"
   }
 }

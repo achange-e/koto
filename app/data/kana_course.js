@@ -83,7 +83,10 @@ window.KOTO_DATA = window.KOTO_DATA || {};
   ];
   const yoon = yoonDefs.map(([group, base, hiras, romajis, words]) => ({
     group, formula: `${base}行假名+小ゃ/ゅ/ょ，合成一拍拗音。`,
-    items: hiras.map((h, i) => ({ hira:h, kata:h.replace(/[ゃゅょ]/g, c => ({'ゃ':'ャ','ゅ':'ュ','ょ':'ョ'}[c])), romaji:romajis[i], hiraOrigin:`${base}+小${h.slice(-1)}`, kataOrigin:`${kataOf(base)}+小${h.slice(-1)}`, mnemonic:`${base}与小${h.slice(-1)}紧缩为${h}。`, strokeTip:'先写首假名，再写小拗音。', sampleWord:`${words[i]}（${h}）` }))
+    items: hiras.map((h, i) => {
+      const smallK = kataOf(h.slice(-1));
+      return { hira:h, kata:`${kataOf(base)}${smallK}`, romaji:romajis[i], hiraOrigin:`${base}+小${h.slice(-1)}`, kataOrigin:`${kataOf(base)}+小${smallK}`, mnemonic:`${base}与小${h.slice(-1)}紧缩为${h}。`, strokeTip:'先写首假名，再写小拗音。', sampleWord:`${words[i]}（${h}）` };
+    })
   }));
 
   const coreByUnit = [

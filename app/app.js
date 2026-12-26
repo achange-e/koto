@@ -1,6 +1,24 @@
 ﻿(function () {
   'use strict';
 
+  const hasOwn = (obj, key) => !!obj && Object.prototype.hasOwnProperty.call(obj, key);
+  function openDialogSafe(dlg) {
+    if (!dlg) return;
+    if (typeof dlg.showModal === 'function') {
+      try { if (!dlg.open) dlg.showModal(); return; } catch (_) {}
+    }
+    dlg.setAttribute('open', '');
+    dlg.classList.add('dialog-fallback-open');
+  }
+  function closeDialogSafe(dlg) {
+    if (!dlg) return;
+    dlg.classList.remove('dialog-fallback-open');
+    if (typeof dlg.close === 'function') {
+      try { if (dlg.open) dlg.close(); return; } catch (_) {}
+    }
+    dlg.removeAttribute('open');
+  }
+
   const DATA = window.KOTO_DATA || {};
   const KANA = DATA.kanaCourse || { units: [], chart: { seion: [], dakuon: [], yoon: [] } };
   const VOCAB = DATA.vocabBooks || { books: [], words: [] };
@@ -157,12 +175,12 @@
       stats.rtCount = (stats.rtCount || 0) + (event.capped ? 0 : 1);
     };
     add(agg);
-    agg.byHasKanjiCue ??= {};
+    if (agg.byHasKanjiCue == null) agg.byHasKanjiCue = {};
     for (const [groups, key] of [
       [agg.byMode, event.mode], [agg.byHasKanjiCue, event.hasKanjiCue],
       [agg.byKanaLen, kanaBucket(event.kanaLen)], [agg.byLevel, event.level]
     ]) {
-      if (!Object.hasOwn(groups, key)) groups[key] = { total: 0 };
+      if (!hasOwn(groups, key)) groups[key] = { total: 0 };
       add(groups[key]);
     }
   }
@@ -759,7 +777,7 @@
   }
 
   function isAvailableWord(word) {
-    return !Object.hasOwn(state.slainWords, word.id);
+    return !hasOwn(state.slainWords, word.id);
   }
 
   function bookDoneCount(bookId) {
@@ -792,7 +810,7 @@
   function getDueWords() {
     const now = Date.now();
     return Object.entries(state.srs)
-      .filter(([id, meta]) => !Object.hasOwn(state.slainWords, id) && (meta?.dueAt || 0) <= now)
+      .filter(([id, meta]) => !hasOwn(state.slainWords, id) && (meta?.dueAt || 0) <= now)
       .sort((a, b) => (a[1].dueAt || 0) - (b[1].dueAt || 0))
       .map(([id]) => WORD_BY_ID.get(id))
       .filter(Boolean);
@@ -1545,7 +1563,7 @@
     const tab = state.vocabTab || 'books';
     const activeBook = BOOKS.find((x) => x.id === state.book) || BOOKS[0];
     const dueList = getDueWords();
-    const totalSrs = Object.keys(state.srs).filter((id) => !Object.hasOwn(state.slainWords, id)).length;
+    const totalSrs = Object.keys(state.srs).filter((id) => !hasOwn(state.slainWords, id)).length;
     const slainCount = Object.keys(state.slainWords).length;
     const pctOf = (done, total) => (total ? Math.round((done / total) * 100) : 0);
     let body = '';
@@ -2409,7 +2427,7 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <span class="pwa-cache-status" id="pwaAudioStatus">${pwaAudioStatusText()}</span>
                 <button class="button" data-pwa-cache="kana" ${pwaCaching ? 'disabled' : ''}>缓存假名音 (114)</button>
-                <button class="button" data-pwa-cache="all" ${pwaCaching ? 'disabled' : ''}>缓存全套 (${DATA.audioManifest?.count || 1599})</button>
+                <button class="button" data-pwa-cache="all" ${pwaCaching ? 'disabled' : ''}>缓存全套 (${DATA.audioManifest?.count || 8421})</button>
               </div>
             </div>` : ''}
           </div>
@@ -2756,7 +2774,7 @@
     const autoOn = !!state.endlessVocabCfg?.autoNext;
     const modeNow = state.endlessVocabCfg?.mode || 'mix';
     const sessionWeakItems = Object.entries(en.sessionWeak)
-      .filter(([id, v]) => v > 0 && !Object.hasOwn(state.slainWords, id))
+      .filter(([id, v]) => v > 0 && !hasOwn(state.slainWords, id))
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
       .map(([id]) => WORD_BY_ID.get(id))
@@ -3258,7 +3276,7 @@
       event.preventDefault();
       commitInput();
     });
-    dialog.querySelector('[data-block-cancel]').addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-block-cancel]').addEventListener('click', () => closeDialogSafe(dialog));
     dialog.querySelector('form').addEventListener('submit', (event) => {
       event.preventDefault();
       commitInput();
@@ -3268,13 +3286,13 @@
         openJlptDrawerOpen = true;
         openJlptBlockFilter = block.level;
       }
-      dialog.close();
+      closeDialogSafe(dialog);
       openRoom('vocab', { id, blockId: block.id, level: block.level, title, words }, buildVocabQuestions(words, id));
       $('#lessonScreen').scrollTop = 0;
       $('#lessonTitle').focus({ preventScroll: true });
     });
     update();
-    dialog.showModal();
+    openDialogSafe(dialog);
   }
 
   function startMiniQuiz(mode) {
@@ -4200,7 +4218,7 @@
       $('[data-vtab="due"]').textContent = `到期复习 (${getDueWords().length})`;
       $('#slainResults').innerHTML = renderSlainResults();
       const buttons = $$('[data-restore-word]');
-      (buttons[pos] || buttons.at(-1) || $('#slainSearch')).focus({ preventScroll: true });
+      (buttons[pos] || buttons[buttons.length - 1] || $('#slainSearch')).focus({ preventScroll: true });
       renderToday();
       toast(`「${word.kanji || word.kana}」已恢复，可继续练习`);
       return;
@@ -4223,7 +4241,7 @@
     if (t.dataset.batchSize) { state.batchSize = Number(t.dataset.batchSize); save(); renderVocab(); return; }
     if (t.hasAttribute('data-start-vocab')) { startVocabSession(); return; }
     if (t.dataset.addSrs) {
-      if (Object.hasOwn(state.slainWords, t.dataset.addSrs)) {
+      if (hasOwn(state.slainWords, t.dataset.addSrs)) {
         toast('请先在已斩词库恢复这个词');
         return;
       }
@@ -5293,9 +5311,9 @@
     }
     const q = state.quests;
     if (q.k4 == null || q.sealed == null || state.todayQuestProgress?.reading == null) {
-      q.k4 ??= false;
+      if (q.k4 == null) q.k4 = false;
       // 旧版已集齐三印的用户当天已经庆祝过。
-      q.sealed ??= !!(q.k1 && q.k2 && q.k3);
+      if (q.sealed == null) q.sealed = !!(q.k1 && q.k2 && q.k3);
       state.todayQuestProgress = { kana: 0, vocab: 0, grammar: 0, reading: 0, ...state.todayQuestProgress };
       save();
     }
@@ -6189,8 +6207,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.2.2';
-  const APP_BUILD = 422;
+  const APP_VERSION = '4.2.3';
+  const APP_BUILD = 423;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;
@@ -6375,7 +6393,7 @@
   }
 
   function pwaAudioStatusText() {
-    const total = DATA.audioManifest?.count || 1599;
+    const total = DATA.audioManifest?.count || 8421;
     if (pwaCacheProgressText) return pwaCacheProgressText;
     if (pwaAudioCachedCount === null) return '播放过的音频会自动离线保存';
     return '已离线缓存 ' + pwaAudioCachedCount + ' / ' + total + ' 条';
@@ -6402,8 +6420,8 @@
         '<h3>添加到' + (isApple ? ' iPhone / iPad 主屏幕' : '苹果设备主屏幕 / 程序坞') + '</h3>' +
         '<p class="section-sub" style="margin:0">安装后全屏无地址栏、学习记录持久化、支持离线学习与麦克风跟读评分，且永久不过期。</p>' +
         '<ol class="apple-guide-steps">' +
-          '<li><b>1</b><div><strong>iPhone / iPad（Safari）</strong>：点击屏幕底部的 <strong>分享按钮（方框带向上箭头）</strong>。</div></li>' +
-          '<li><b>2</b><div>向下滑找到并点击 <strong>「添加到主屏幕」</strong>，右上角点 <strong>「添加」</strong> 即可在桌面看到「こと」图标。</div></li>' +
+          '<li><b>1</b><div><strong>先用系统自带 Safari 打开</strong>：如果是从 B 站 / 微信内直接点开的，请先点右上角 <strong>「···」→「在 Safari 中打开」</strong>（内置浏览器没有添加入口）。</div></li>' +
+          '<li><b>2</b><div><strong>添加到主屏幕</strong>：在 Safari 底部工具栏点正中间的 <strong>分享按钮（方框带向上箭头 ↑）</strong>，往下滑选 <strong>「添加到主屏幕」</strong> → 点右上角「添加」即可。</div></li>' +
           '<li><b>3</b><div><strong>Mac（Safari 17+）</strong>：顶部菜单点 <strong>「文件 → 添加到程序坞」</strong>，即可变身独立桌面应用，免系统安全拦截。</div></li>' +
         '</ol>' +
         '<div class="card-actions" style="margin-top:16px;justify-content:flex-end">' +
@@ -6669,7 +6687,7 @@
     const content = modal.querySelector('.cloud-content');
     modal.addEventListener('close', () => { content.innerHTML = ''; });
     modal.addEventListener('click', ev => {
-      if (ev.target === modal || ev.target.closest('[data-close-cloud]')) modal.close();
+      if (ev.target === modal || ev.target.closest('[data-close-cloud]')) closeDialogSafe(modal);
     });
     cs.onStatusChange(refreshCloudSyncCard);
 
@@ -6682,7 +6700,7 @@
       }
       if (ev.target.closest('[data-open-cloud-modal]')) {
         content.innerHTML = renderCloudSyncCardHtml();
-        modal.showModal();
+        openDialogSafe(modal);
         return;
       }
       const modeBtn = ev.target.closest('[data-cloud-mode]');
@@ -6750,6 +6768,7 @@
   installSfx();
   initHeader();
   renderAll();
+  window.__kotoBooted = true;
   startOnboardingIfNeeded();
   initDesktopBridge();
   initAppleAndPwa();
