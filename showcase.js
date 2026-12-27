@@ -33,9 +33,13 @@ const readSetting = (key) => { try {return localStorage.getItem('koto-portfolio-
 const saveSetting = (key,v) => {try {localStorage.setItem('koto-portfolio-'+key,v)} catch {}};
 let lang = languages.includes(readSetting('lang')) ? readSetting('lang') : 'ja';
 const savedMirror = readSetting('mirror');
-const prefersCnMirror = lang === 'zh' || /^zh/i.test(navigator.language || '');
+const navLang = navigator.language || '';
+const isHkTwMo = /^zh-(hk|tw|mo|hant)/i.test(navLang);
+const prefersCnMirror = lang === 'zh' || /^zh/i.test(navLang);
+const defaultMirrorIdx = isHkTwMo ? Math.min(1, dlMirrors.length - 1) : (prefersCnMirror ? 0 : dlMirrors.length - 1);
 let mirrorIdx = (savedMirror !== null && +savedMirror >= 0 && +savedMirror < dlMirrors.length)
-  ? +savedMirror : (prefersCnMirror ? 0 : dlMirrors.length - 1);
+  ? +savedMirror : defaultMirrorIdx;
+const isInAppBrowser = /BiliApp|MicroMessenger|QQ\/|Weibo|ByteLocale|TikTok/i.test(navigator.userAgent || '');
 const buildDownloadURL = (base) => {
   if (!base) return '';
   const prefix = dlMirrors[mirrorIdx] || '';
@@ -66,23 +70,24 @@ function stats() {
   </div>`).join('');
 }
 function heading() {
-  document.title = 'KOTO 4.2.3 — '+t.title;
+  document.title = 'KOTO 4.2.4 — '+t.title;
   document.querySelector('meta[name="description"]').content=t.intro.replace('<br>',' ');
   document.querySelectorAll('[data-lang]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.lang===lang));
   $('nav').setAttribute('aria-label',t.menu);
   fill('nav',paths.map((path,i)=>`<a href="#${path}">${t.nav[i]}</a>`).join(''));
-  fill('intro',`<div class="eyebrow hero-tag"><i></i>Research through Design <span>v4.2.3</span></div>
+  fill('intro',`<div class="eyebrow hero-tag"><i></i>Research through Design <span>v4.2.4</span></div>
     <h1>KOTO<span class="seal" lang="ja" aria-hidden="true">こと</span></h1>
     <p class="headline">${t.headline}</p><p class="intro-text">${t.intro}</p>
     <div class="author"><span>${t.author}</span><em>×</em><span>${t.ai}</span><em>×</em><span>${t.study}</span></div>
     <div class="hero-actions"><a class="btn primary" data-study href="../koto/index.html">${t.open}${icon('open')}</a>
     <a class="btn" href="#demo">${icon('play')}${t.try}</a></div>
     ${(winBaseURL || apkBaseURL) ? `<div class="hero-downloads" role="group" aria-label="${t.downloadsLabel}">
-      ${winBaseURL ? `<a class="dl-btn" data-win href="${buildDownloadURL(winBaseURL)}" download="KOTO-4.2.3.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
-      ${apkBaseURL ? `<a class="dl-btn" data-apk href="${buildDownloadURL(apkBaseURL)}" download="KOTO-4.2.3.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${winBaseURL ? `<a class="dl-btn" data-win href="${buildDownloadURL(winBaseURL)}" download="KOTO-4.2.4.exe">${icon('desktop')}<span><b>${t.dlWin}</b><small>${t.dlWinMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
+      ${apkBaseURL ? `<a class="dl-btn" data-apk href="${buildDownloadURL(apkBaseURL)}" download="KOTO-4.2.4.apk">${icon('phone')}<span><b>${t.dlApk}</b><small>${t.dlApkMeta}</small></span>${icon('down','dl-arrow')}</a>` : ''}
       <button type="button" class="dl-btn dl-apple" data-apple-guide>${icon('apple')}<span><b>${t.dlApple}</b><small>${t.dlAppleMeta}</small></span>${icon('open','dl-arrow')}</button>
     </div>
-    <div class="dl-routes" role="group" aria-label="${t.dlRouteLabel}"><span>${t.dlRouteLabel}</span>${dlMirrors.map((_,i)=>button(`data-mirror="${i}" aria-pressed="${i===mirrorIdx}"`,t.dlRoutes[i]||('#'+(i+1)))).join('')}</div>` : ''}`);
+    <div class="dl-routes" role="group" aria-label="${t.dlRouteLabel}"><span>${t.dlRouteLabel}</span>${dlMirrors.map((_,i)=>button(`data-mirror="${i}" aria-pressed="${i===mirrorIdx}"`,t.dlRoutes[i]||('#'+(i+1)))).join('')}</div>
+    <p class="dl-tip${isInAppBrowser?' is-warn':''}">${isInAppBrowser ? t.dlInAppWarn : t.dlParseTip}</p>` : ''}`);
   fill('scale',stats());
   menu(false);
   appearance();
@@ -275,7 +280,7 @@ function questions() {
   return t.rq.map(([title,q],i)=>`<div class="rq"><span>RQ${i+1}</span><h3>${title}</h3><p>${q}</p></div>`).join('');
 }
 function attribution() {
-  return `<p class="sources">${t.provenance}<br>${t.source} &nbsp; RESEARCH_NOTES.md &nbsp; / &nbsp; EVOLUTION_LOG.md &nbsp; · &nbsp; 2026.12.26</p>`;
+  return `<p class="sources">${t.provenance}<br>${t.source} &nbsp; RESEARCH_NOTES.md &nbsp; / &nbsp; EVOLUTION_LOG.md &nbsp; · &nbsp; 2026.12.27</p>`;
 }
 function research() {
   fill('research',section(4)+`<div class="questions">${questions()}</div>
@@ -283,11 +288,11 @@ function research() {
       <h3>${icon(i?'inspect':'check')}${name}</h3><p>${t.bounds[2*i]}</p><p>${t.bounds[2*i+1]}</p></div>`).join('')}
     </div><details class="scope"><summary>${t.scope}</summary><p>${t.scopeNote}</p></details>`);
   fill('works',section(5)+`<div class="works"><article>
-    <div class="eyebrow">${t.main}</div><h3>KOTO <small>4.2.3</small></h3><p>${t.project}</p>
+    <div class="eyebrow">${t.main}</div><h3>KOTO <small>4.2.4</small></h3><p>${t.project}</p>
     <div class="work-links">
       <a href="../koto/index.html" class="inline-link" data-study>${t.open}${icon('open')}</a>
-      ${winBaseURL ? `<a href="${buildDownloadURL(winBaseURL)}" class="inline-link" data-win download="KOTO-4.2.3.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
-      ${apkBaseURL ? `<a href="${buildDownloadURL(apkBaseURL)}" class="inline-link" data-apk download="KOTO-4.2.3.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
+      ${winBaseURL ? `<a href="${buildDownloadURL(winBaseURL)}" class="inline-link" data-win download="KOTO-4.2.4.exe">${icon('desktop')}${t.dlWin}${icon('down')}</a>` : ''}
+      ${apkBaseURL ? `<a href="${buildDownloadURL(apkBaseURL)}" class="inline-link" data-apk download="KOTO-4.2.4.apk">${icon('phone')}${t.dlApk}${icon('down')}</a>` : ''}
       <button type="button" class="inline-link" data-apple-guide>${icon('apple')}${t.dlApple}${icon('open')}</button>
     </div>
     </article><article>
@@ -299,20 +304,20 @@ function research() {
   if(keigoURL) $('keigo').href=keigoURL;
   document.querySelectorAll('[data-study]').forEach(a=>{
     a.setAttribute('href',studyURL);
-    a.setAttribute('aria-label','KOTO 4.2.3 · '+t.open);
+    a.setAttribute('aria-label','KOTO 4.2.4 · '+t.open);
   });
   document.querySelectorAll('[data-win]').forEach(a=>{
-    a.setAttribute('aria-label','KOTO 4.2.3 · '+t.dlWin+' ('+t.dlWinMeta+')');
+    a.setAttribute('aria-label','KOTO 4.2.4 · '+t.dlWin+' ('+t.dlWinMeta+')');
   });
   document.querySelectorAll('[data-apk]').forEach(a=>{
-    a.setAttribute('aria-label','KOTO 4.2.3 · '+t.dlApk+' ('+t.dlApkMeta+')');
+    a.setAttribute('aria-label','KOTO 4.2.4 · '+t.dlApk+' ('+t.dlApkMeta+')');
   });
-  fill('footer',`<div><strong>KOTO</strong> &nbsp; / &nbsp; 4.2.3</div>${attribution()}<a href="#top" class="inline-link">${t.back}${icon('down')}</a>`);
+  fill('footer',`<div><strong>KOTO</strong> &nbsp; / &nbsp; 4.2.4</div>${attribution()}<a href="#top" class="inline-link">${t.back}${icon('down')}</a>`);
 }
 function brief() {
   const url = /^https?:/.test(studyURL) ? studyURL : /^https?:/.test(location.href) ? new URL(studyURL,location.href).href : '';
   fill('brief',`<header><img src="mark.svg" width="38" height="38" alt=""><div class="eyebrow">Research through Design · ${t.brief}</div>
-    <h1>KOTO <small>4.2.3</small></h1><h2>${t.headline}</h2>
+    <h1>KOTO <small>4.2.4</small></h1><h2>${t.headline}</h2>
     <p>${t.intro.replace('<br>',' ')}</p><p>${t.author} &nbsp; × &nbsp; ${t.ai} &nbsp; × &nbsp; ${t.study}</p>
     <p>${t.authorRole}</p></header><dl class="scale">${stats()}</dl>
     <h2>${t.design}</h2>

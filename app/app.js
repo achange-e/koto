@@ -6207,8 +6207,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.2.3';
-  const APP_BUILD = 423;
+  const APP_VERSION = '4.2.4';
+  const APP_BUILD = 424;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;
@@ -6768,7 +6768,8 @@
   installSfx();
   initHeader();
   renderAll();
-  window.__kotoBooted = true;
+  if (typeof window.__kotoMarkBooted === 'function') window.__kotoMarkBooted();
+  else window.__kotoBooted = true;
   startOnboardingIfNeeded();
   initDesktopBridge();
   initAppleAndPwa();

@@ -1,5 +1,16 @@
 ﻿# KOTO 演化日志与项目修改资料
 
+## 2026-12-27 · KOTO 4.2.4 在线版启动超时误报根治、APK 三重签名与加速线路修复
+
+- **动因（B 站评论区两则真实用户反馈）**：① 用户使用最新 Quark（Chrome 144）打开在线版触发 v4.2.3 新增的「KOTO 页面启动遇到异常 · 界面初始化超时（可能是系统 WebView 版本过旧）」且页面不可用，追评“不过软件还能用”；② 香港用户反馈下载 APK 后安装显示「解析包出错了」。
+- **根因定位**：
+  - **在线版误报根因**：`vocab_openjlpt.js` 原始体积 26.4 MB（gzip 传输 6.11 MB），在线版串行加载 11 个脚本超过 3.2 秒即触发 `index.html` 前置死板 `setTimeout(..., 3200)`；更致命的是 `app.js` 启动完成后只设 `window.__kotoBooted = true`，未移除已弹出的全屏 `#kotoBootFallback` 遮罩，且文案硬编码归咎于旧 WebView。
+  - **解析包出错隐患**：① `build-apk.ps1` 未显式传 `--min-sdk-version 21`，导致 `apksigner` 跳过 v1 签名（仅 v2/v3）；② 介绍页第 3 条加速线路 `ghfast.top` 已超时失效（HTTP 000），第 2 条 `hk.gh-proxy.com` 先返回 `302 text/html` 重定向，在 B 站/微信等 App 内置浏览器下载极易得到残缺包或 HTML 错误页导致解析包出错。
+- **核心修复**：
+  - **智能启动检测与自动清罩**：`index.html` 重构为 `DOMContentLoaded` 后 2.8s 检测 + 在线下载 22s 慢网兜底（本地 App 6.5s），精准捕获 `<script>` 资源加载失败并区分「网络加载 6 MB 词库较慢」与「旧版 WebView（Chrome < 95）」；新增 `window.__kotoMarkBooted()`，由 `app.js` 渲染完毕立即取消定时并自动移除遮罩。
+  - **APK v1/v2/v3 三重签名与镜像刷新**：`build-apk.ps1` 增加 `--min-sdk-version 21` 实现 v1+v2+v3 原密钥全验签；`koto-pages/index.html` 替换为实测直达 HTTP 200 的三条高速线路（`gh-proxy.com`、`hk.gh-proxy.org`、`edgeone.gh-proxy.org` + GitHub 原链），`zh-HK/TW/MO` 默认直连香港节点；介绍页新增内置浏览器自动高亮与解析包出错排查提示（三语）。
+- **验证与产物**：慢网 4.2 秒延迟下载 `vocab_openjlpt.js` 回归测试 0 误报、0 报错、页面完整渲染；`KOTO-4.2.4.apk`（`versionCode=424`，v1/v2/v3 三重验签 + `zipalign` 通过）与 `KOTO-4.2.4.exe` 双端同步发版并推送 `koto-pages`（`sw.js` `koto-app-v4.2.4-b424`）与 GitHub Release `v4.2.4`。
+
 ## 2026-12-26 · KOTO 4.2.3 老旧安卓 WebView 白屏根治、拗音片假名修正与介绍页三语数据对齐
 
 - **动因（B 站评论区三则真实用户反馈）**：① 安卓用户反馈打开 APK 停在纯米白背景、点任何位置无反应；② 用户反馈五十音速查总表拗音出现「平假名 + 片假名」奇怪混搭（`きャ / しャ / ちャ`）；③ iOS 用户找不到苹果安装指引中的底部「分享（↑）」按钮；同时介绍页统计口径与缓存文案仍残留旧版 `1,599` 条音频表述。

@@ -1,20 +1,20 @@
 {
-  "version": "4.2.3",
-  "build": 423,
-  "released": "2026-12-26",
-  "notes": "社区反馈专项修复：根治老旧 Android System WebView (66–92) 因 ES2020–2022 语法导致启动纯白屏且点击无响应的问题（ES5 垫片 + APK 构建期 chrome66 转译 + 启动异常诊断卡片）；修复五十音总表 33 个拗音片假名首字混入平假名（きャ→キャ 等）；优化苹果端安装指引与介绍页最新数据口径（8,421 条统一七海离线音频）。",
+  "version": "4.2.4",
+  "build": 424,
+  "released": "2026-12-27",
+  "notes": "社区反馈紧急修复：① 根治在线网页版在现代手机浏览器（如夸克 Chrome 144）因加载 6 MB 词库超过 3.2 秒误弹「WebView 版本过旧」且遮罩不自动消失的问题（改为 DOMContentLoaded 后检测、启动完成自动清罩、区分网络慢与旧版 WebView）；② 补齐安卓 APK v1/v2/v3 三重签名，替换已失效及 302 跳转下载镜像为直达 200 的香港/EdgeOne 加速，新增 App 内置浏览器防「解析包出错」提示。",
   "android": {
-    "version": "4.2.3",
-    "build": 423,
+    "version": "4.2.4",
+    "build": 424,
     "size": "50.7 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.3/KOTO-4.2.3.apk",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.4/KOTO-4.2.4.apk",
     "page": "https://achange-e.github.io/koto/"
   },
   "windows": {
-    "version": "4.2.3",
-    "build": 423,
-    "size": "51.0 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.3/KOTO-4.2.3.exe",
+    "version": "4.2.4",
+    "build": 424,
+    "size": "50.8 MB",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.4/KOTO-4.2.4.exe",
     "page": "https://achange-e.github.io/koto/"
   }
 }

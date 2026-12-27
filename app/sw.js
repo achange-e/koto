@@ -1,4 +1,4 @@
-const APP_CACHE = 'koto-app-v4.2.3-b423';
+const APP_CACHE = 'koto-app-v4.2.4-b424';
 const AUDIO_CACHE = 'koto-audio-v1';
 
 const CORE_ASSETS = [

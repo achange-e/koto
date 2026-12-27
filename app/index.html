@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="KOTO">
   <meta name="format-detection" content="telephone=no">
   <meta name="referrer" content="no-referrer">
-  <title>KOTO 4.2.3 · こと和紙書房</title>
+  <title>KOTO 4.2.4 · こと和紙書房</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -24,7 +24,7 @@
     <aside class="sidebar" aria-label="主导航">
       <div class="brand-lockup">
         <div class="hanko brand-mark">こと</div>
-        <div><strong>KOTO 4.2.3</strong><span>こと · 和紙書房</span></div>
+        <div><strong>KOTO 4.2.4</strong><span>こと · 和紙書房</span></div>
       </div>
       <nav class="side-nav">
         <button class="nav-item active" data-view="today"><span>今</span><b>今日</b><small>10分钟修业</small></button>
@@ -45,7 +45,7 @@
 
     <main class="main-shell">
       <header class="topbar">
-        <div class="mobile-brand"><div class="hanko brand-mark">こと</div><strong>KOTO 4.2.3</strong></div>
+        <div class="mobile-brand"><div class="hanko brand-mark">こと</div><strong>KOTO 4.2.4</strong></div>
         <div class="welcome">
           <div class="eyebrow" id="todayDate"></div>
           <h1 id="greeting">こんにちは</h1>
@@ -158,40 +158,84 @@
         };
       }
       var bootErrors = [];
+      var failedScripts = [];
+      var bootTimers = [];
+      var domReady = false;
       window.__kotoBootErrors = bootErrors;
+      window.__kotoMarkBooted = function () {
+        window.__kotoBooted = true;
+        for (var i = 0; i < bootTimers.length; i++) clearTimeout(bootTimers[i]);
+        bootTimers.length = 0;
+        var el = document.getElementById('kotoBootFallback');
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      };
       window.addEventListener('error', function (ev) {
+        if (ev && ev.target && ev.target.tagName === 'SCRIPT') {
+          var sUrl = String(ev.target.src || '').split('/').pop() || 'script';
+          failedScripts.push(sUrl);
+          bootErrors.push('脚本加载失败: ' + sUrl);
+          return;
+        }
         var msg = (ev && ev.message) || 'Unknown script error';
         var src = (ev && ev.filename) ? (ev.filename.split('/').pop() + ':' + (ev.lineno || 0)) : '';
         bootErrors.push(src ? (msg + ' (' + src + ')') : msg);
-      });
+      }, true);
       window.addEventListener('unhandledrejection', function (ev) {
         var r = ev && ev.reason;
         bootErrors.push('Promise: ' + ((r && r.message) || String(r || 'rejected')));
       });
-      function showBootFallback() {
+      function showBootFallback(reason) {
         if (window.__kotoBooted) return;
         var mount = document.getElementById('todayMount');
-        if (mount && mount.children.length > 0) return;
+        if (mount && mount.children.length > 0) {
+          window.__kotoMarkBooted();
+          return;
+        }
         if (document.getElementById('kotoBootFallback')) return;
+        var ua = String(navigator.userAgent || '');
+        var cm = ua.match(/Chrome\/(\d+)/i);
+        var chromeVer = cm ? parseInt(cm[1], 10) : 0;
+        var isLocalApp = (location.protocol === 'file:' || !!(window.AndroidShell || window.AndroidRecorder || window.AndroidTTS));
+        var isOldWebView = isLocalApp && chromeVer > 0 && chromeVer < 95;
+        var isNetSlow = !isLocalApp && (reason === 'slow_network' || failedScripts.length > 0 || !domReady);
+        var titleText = isNetSlow ? 'KOTO 词库加载较慢或中断' : 'KOTO 页面启动遇到异常';
+        var descText = isNetSlow
+          ? '在线书房首次需加载完整词库（约 6 MB），当前网络较慢或连接中断。请点击重试、稍等片刻，或切换网络后刷新；手机端也可安装离线 APK 零等待启动。'
+          : (isOldWebView
+            ? '检测到系统 Android System WebView 版本偏旧（Chrome ' + chromeVer + '），请更新 WebView，或点下方按钮用系统浏览器打开在线书房（功能一致）。'
+            : '页面脚本初始化未完成，请点下方按钮重试；若在 App 内多次出现，可尝试用系统浏览器打开在线书房。');
+        var defaultMsg = isNetSlow
+          ? '在线脚本下载超时（未完成全部 6 MB 词库加载）'
+          : (isOldWebView ? '界面初始化超时（系统 WebView 版本偏旧）' : '界面初始化未完成');
+        var errText = bootErrors.length ? bootErrors.slice(0, 4).join('\n') : defaultMsg;
         var box = document.createElement('div');
         box.id = 'kotoBootFallback';
         box.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(245,240,230,0.96);color:#1A2232;font-family:sans-serif;overflow:auto;';
-        var errText = bootErrors.length ? bootErrors.slice(0, 4).join('\n') : '界面初始化超时（可能是系统 WebView 版本过旧）';
+        var secondBtn = isLocalApp
+          ? '<button type="button" onclick="if(window.AndroidShell&&window.AndroidShell.openExternal){window.AndroidShell.openExternal(\'https://achange-e.github.io/koto/app/\');}else{location.href=\'https://achange-e.github.io/koto/app/\';}" style="padding:10px 14px;border:1px solid rgba(26,34,50,.2);border-radius:8px;background:#F5F0E6;color:#1A2232;font-weight:600;font-size:13px">用浏览器打开在线版</button>'
+          : '<button type="button" onclick="var b=document.getElementById(\'kotoBootFallback\');if(b&&b.parentNode)b.parentNode.removeChild(b);" style="padding:10px 14px;border:1px solid rgba(26,34,50,.2);border-radius:8px;background:#F5F0E6;color:#1A2232;font-weight:600;font-size:13px">继续等待加载</button>';
         box.innerHTML =
           '<div style="max-width:420px;width:100%;background:#FFFDF9;border:1px solid rgba(26,34,50,.15);border-radius:16px;padding:22px;box-shadow:0 12px 32px rgba(26,34,50,.12)">' +
-            '<div style="font-size:18px;font-weight:700;margin-bottom:8px;color:#C84B31">KOTO 页面启动遇到异常</div>' +
-            '<p style="font-size:13px;line-height:1.6;margin:0 0 12px;color:#525E72">请更新手机的「Android System WebView」，或直接点下方按钮在系统浏览器打开在线书房（功能一致）。</p>' +
+            '<div style="font-size:18px;font-weight:700;margin-bottom:8px;color:#C84B31">' + titleText + '</div>' +
+            '<p style="font-size:13px;line-height:1.6;margin:0 0 12px;color:#525E72">' + descText + '</p>' +
             '<pre style="font-size:11px;line-height:1.45;background:#F5F0E6;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all;margin:0 0 14px;color:#333">' +
-              errText.replace(/</g, '&lt;') + '\nUA: ' + String(navigator.userAgent || '').replace(/</g, '&lt;') +
+              errText.replace(/</g, '&lt;') + '\nUA: ' + ua.replace(/</g, '&lt;') +
             '</pre>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
               '<button type="button" onclick="location.reload()" style="padding:10px 14px;border:0;border-radius:8px;background:#C84B31;color:#fff;font-weight:600;font-size:13px">重试加载</button>' +
-              '<button type="button" onclick="if(window.AndroidShell&&window.AndroidShell.openExternal){window.AndroidShell.openExternal(\'https://achange-e.github.io/koto/app/\');}else{location.href=\'https://achange-e.github.io/koto/app/\';}" style="padding:10px 14px;border:1px solid rgba(26,34,50,.2);border-radius:8px;background:#F5F0E6;color:#1A2232;font-weight:600;font-size:13px">用浏览器打开在线版</button>' +
+              secondBtn +
             '</div>' +
           '</div>';
         document.body.appendChild(box);
       }
-      setTimeout(showBootFallback, 3200);
+      document.addEventListener('DOMContentLoaded', function () {
+        domReady = true;
+        bootTimers.push(setTimeout(function () { showBootFallback('post_dom'); }, 2800));
+      });
+      var isLocal = (location.protocol === 'file:' || !!(window.AndroidShell || window.AndroidRecorder || window.AndroidTTS));
+      bootTimers.push(setTimeout(function () {
+        if (!domReady) showBootFallback(isLocal ? 'local_timeout' : 'slow_network');
+      }, isLocal ? 6500 : 22000));
     })();
   </script>
   <script src="./data/audio_manifest.js"></script>

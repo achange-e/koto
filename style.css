@@ -92,6 +92,8 @@ html[lang=en] #intro { max-width:52% }
 .dl-routes button:hover { color:var(--accent) }
 .dl-routes button[aria-pressed=true] { color:var(--accent); font-weight:600 }
 .dl-routes button[aria-pressed=true]:after { content:""; position:absolute; left:0; right:0; bottom:0; border-bottom:1.5px solid currentColor }
+.dl-tip { margin:7px 0 0; font-size:11.5px; line-height:1.55; color:var(--muted); opacity:.9 }
+.dl-tip.is-warn { color:var(--accent); font-weight:500; opacity:1 }
 .dl-apple { cursor:pointer; text-align:left }
 .apple-modal-backdrop { position:fixed; inset:0; z-index:90; display:grid; place-items:center; padding:18px; background:rgba(24,20,16,.52); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px) }
 .apple-modal { position:relative; width:100%; max-width:480px; max-height:calc(100dvh - 36px); overflow:auto; padding:26px 24px 22px; border:1px solid var(--rule); border-radius:8px; background:var(--paper); color:var(--ink); box-shadow:0 24px 60px rgba(0,0,0,.25) }

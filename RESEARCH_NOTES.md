@@ -289,6 +289,13 @@ KOTO 是一个面向中文母语者的日语学习系统，也是一次以设计
 - **证据**　无头 Chrome 模拟老版 WebView（注入删除 `Object.hasOwn` / `Array.prototype.at` / `Object.fromEntries` / `flat` / `flatMap` / `replaceAll`）实测 0 报错启动、33 个拗音格子 0 混搭、360px/393px 昼夜双主题 0 溢出；APK 内 `dist/app.js` 静态检查 `?.` / `??=` / `Object.hasOwn` 均归零；`KOTO-4.2.3.apk`（50.7 MB，v2/v3 同签名验签通过）与 `KOTO-4.2.3.exe`（51.0 MB）双端构建完成，介绍页日/英/中三语实测 0 报错且 `1,599` 残留归零。
 - **待补**　收集原报白屏安卓用户（旧版 WebView 机型）覆盖安装 `KOTO-4.2.3.apk` 后的真机首屏反馈，以及 iOS 用户按新提示从 Safari 添加主屏幕的转化情况。
 
+### 2026-12-27 · KOTO 4.2.4 · 慢网在线版误报兜底与 APK 下载分发鲁棒性加固
+
+- **卡点**　v4.2.3 上线次日即收到两条真实社区报错：① 最新 Quark（Chrome 144）打开在线版弹出「界面初始化超时（可能是系统 WebView 版本过旧）」且死锁遮罩，但同机离线软件正常；② 香港用户反馈下载 APK 安装提示「解析包出错」。
+- **假设与决策**　离线端 0.3s 读完 26.4 MB `vocab_openjlpt.js`，但在线端传输 6.11 MB gzip 极易超过 3.2s 触发前置定时器且未在启动完成后自动清罩；下载侧则存在 `apksigner` 漏 v1 签名、镜像 `ghfast.top` 失效与 `hk.gh-proxy.com` 302 跳转导致内置浏览器存下残缺包的风险。决策：将启动监测改为 `DOMContentLoaded` 触发基准 + 22s 在线慢网阈值 + `window.__kotoMarkBooted()` 自动清罩 + 区分慢网与旧 WebView；APK 补齐 v1/v2/v3 三重签名，镜像换为实测直达 200 的大陆/香港/EdgeOne 节点并加内置浏览器防断流提醒。
+- **证据**　无头浏览器人为对 `vocab_openjlpt.js` 施加 4.2s 慢网延迟，实测 0 误报、启动完成渲染正常；APK `apksigner` 实测 v1/v2/v3 全部 verified = true 且原密钥指纹不变，`zipalign` 通过；三条加速线路实测均直达 HTTP 200 且返回完整 50.7 MB Content-Length。
+- **待补**　长期可将 26.4 MB `vocab_openjlpt.js` 按 N5–N1 拆分按需懒加载，从根本上将在线版首屏 JS 体积从 6 MB 降至 300 KB 以内。
+
 ---
 
 ## 附：可引用数据规模一览（均出自 EVOLUTION_LOG.md）
