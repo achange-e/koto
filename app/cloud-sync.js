@@ -271,11 +271,15 @@
     const bDue = Number(b.dueAt || b.due || 0);
     const aReps = Number(a.reps || 0);
     const bReps = Number(b.reps || 0);
-    if (aReps !== bReps) return Object.assign({}, bReps > aReps ? b : a);
-    if (aDue !== bDue) return Object.assign({}, bDue > aDue ? b : a);
     const aInt = Number(a.interval || 0);
     const bInt = Number(b.interval || 0);
-    return Object.assign({}, bInt > aInt ? b : a);
+    let picked;
+    if (aReps !== bReps) picked = Object.assign({}, bReps > aReps ? b : a);
+    else if (aDue !== bDue) picked = Object.assign({}, bDue > aDue ? b : a);
+    else picked = Object.assign({}, bInt > aInt ? b : a);
+    const addedAt = Math.max(Number(a.addedAt) || 0, Number(b.addedAt) || 0);
+    if (addedAt > 0) picked.addedAt = addedAt;
+    return picked;
   }
 
   function mergeSrsMap(a, b) {

@@ -104,7 +104,7 @@
     bestCombo: 0,
     vocabBestCombo: 0,
     endlessVocabCfg: {
-      scope: 'n5',          // 'n5' | 'n4' | 'n3' | 'n2' | 'n1' | 'learned' | 'weak' | 'all'
+      scope: 'n5',          // 'today_new' | 'today_due' | 'learned' | 'weak' | 'n5' | 'n4' | 'n3' | 'n2' | 'n1' | 'all'
       mode: 'mix',          // 'mix' | 'listen_mean' | 'listen_kana' | 'kana_mean' | 'kanji_kana' | 'mean_kana'
       autoNext: true
     },
@@ -208,7 +208,7 @@
     return result;
   }
 
-  function recordVocabAnswer(q, correct) {
+  function recordVocabAnswer(q, correct, gaveUp = false) {
     if (room.visibleQuestion !== q) return;
     const elapsed = performance.now() - room.questionShownAt;
     const drill = room.kind === 'endless_vocab';
@@ -224,6 +224,7 @@
       kanaLen: (kana.normalize('NFKC').match(/[\p{Script=Hiragana}\p{Script=Katakana}ー]/gu) || []).length,
       correct, rtMs: Math.max(120, Math.min(60000, Math.round(elapsed)))
     };
+    if (gaveUp) event.gaveUp = true;
     if (elapsed > 60000) event.capped = true;
     const { events, agg } = state.telemetry;
     tallyTelemetry(agg, event);
@@ -793,16 +794,27 @@
     return { words: shuffle(all).slice(0, size), isReviewBatch: true };
   }
 
-  function addSrs(wordId, dueNow = false) {
+  function localDayKey(ts = Date.now()) {
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function addSrs(wordId, dueNow = false, markToday = false) {
     if (!wordId) return false;
+    const now = Date.now();
     if (!state.srs[wordId]) {
       state.srs[wordId] = {
         interval: dueNow ? 0 : 1,
         ease: 2.5,
         reps: 0,
-        dueAt: dueNow ? Date.now() : Date.now() + 86400000
+        dueAt: dueNow ? now : now + 86400000,
+        addedAt: now
       };
       return true;
+    }
+    if (markToday && !state.srs[wordId].addedAt) {
+      state.srs[wordId].addedAt = now;
     }
     return false;
   }
@@ -1440,17 +1452,42 @@
     el.addEventListener('blur', () => { composing = false; });
   }
 
-  // ===== 全词表检索：只局部更新结果区，不重建输入框 =====
+  // ===== 全词表检索：只局部更新结果区，不重建输入框；按词形→释义→桥接→例句分级排序 =====
+  function vocabSearchScore(w, needle) {
+    const kanji = String(w.kanji || '').toLowerCase();
+    const kana = String(w.kana || '').toLowerCase();
+    const romaji = String(w.romaji || '').toLowerCase();
+    const meaning = String(w.meaning || '').toLowerCase();
+    const bridge = String(w.chineseBridge || '').toLowerCase();
+    const exJp = String(w.example?.jp || '').toLowerCase();
+    const exZh = String(w.example?.zh || '').toLowerCase();
+
+    if (kanji === needle || kana === needle || romaji === needle) return 100;
+    if (kanji.startsWith(needle) || kana.startsWith(needle) || romaji.startsWith(needle)) return 85;
+    if (kanji.includes(needle) || kana.includes(needle) || romaji.includes(needle)) return 70;
+    const senses = meaning.split(/[；;、,，/（）()]+/).map((s) => s.trim()).filter(Boolean);
+    if (senses.includes(needle)) return 55;
+    if (meaning.includes(needle)) return 40;
+    if (bridge.includes(needle)) return 25;
+    if (exJp.includes(needle) || exZh.includes(needle)) return 10;
+    return 0;
+  }
+
   function filterVocabWords(query) {
     const needle = String(query || '').trim().toLowerCase();
-    return ALL_WORDS.filter((w) => {
-      const levelOk = vocabLevelFilter === '全部'
-        || (vocabLevelFilter === '伪朋友' ? w.isFalseFriend : w.level === vocabLevelFilter);
-      if (!levelOk) return false;
-      if (!needle) return true;
-      return [w.kanji, w.kana, w.romaji, w.meaning, w.chineseBridge, w.example?.jp, w.example?.zh]
-        .join(' ').toLowerCase().includes(needle);
-    });
+    const base = ALL_WORDS.filter((w) => vocabLevelFilter === '全部'
+      || (vocabLevelFilter === '伪朋友' ? w.isFalseFriend : w.level === vocabLevelFilter));
+    if (!needle) return base;
+    const scored = [];
+    for (let i = 0; i < base.length; i++) {
+      const w = base[i];
+      const score = vocabSearchScore(w, needle);
+      if (score > 0) {
+        scored.push({ w, score, len: String(w.kanji || w.kana || '').length, idx: i });
+      }
+    }
+    scored.sort((a, b) => (b.score - a.score) || (a.len - b.len) || (a.idx - b.idx));
+    return scored.map((x) => x.w);
   }
 
   function vocabSearchGridHtml(list) {
@@ -1610,46 +1647,6 @@
           </div>
         </article>`;
 
-      const vcfg = state.endlessVocabCfg || DEFAULTS.endlessVocabCfg;
-      const evScopes = [
-        ['n5', 'N5'], ['n4', 'N4'], ['n3', 'N3'], ['n2', 'N2'], ['n1', 'N1'],
-        ['learned', '已背词'], ['weak', '易错词'], ['all', '全部精编']
-      ].map(([scope, label]) => {
-        const pool = getEndlessVocabPool({ scope });
-        return { scope, label, count: pool.length };
-      });
-      const evCount = evScopes.find((option) => option.scope === vcfg.scope)?.count ?? evScopes[0].count;
-      const evModes = [
-        ['mix', '全能交替'], ['listen_mean', '听音辨义'], ['listen_kana', '听音选假名'],
-        ['kana_mean', '纯假名选义'], ['kanji_kana', '看字选音'], ['mean_kana', '看中选假名']
-      ];
-      const endlessVocabHtml = `
-        <article class="card endless-vocab-entry">
-          <div class="endless-vocab-entry-head">
-            <div>
-              <span class="eyebrow">ENDLESS VOCAB · 音·假名·义三联特训</span>
-              <h2>单词无限刷</h2>
-              <p class="section-sub">专治“只看汉字猜意思”：屏蔽汉字，强迫耳朵和眼睛把「声音 ↔ 假名 ↔ 词义」直接连成反射。</p>
-            </div>
-            ${evCount ? `<button class="button primary endless-vocab-start" data-start-endless-vocab>开始无限刷 · ${evCount} 词 →</button>` : slainLibraryButton}
-          </div>
-          ${evCount ? '' : `<p class="section-sub">${slainScopeMessage}</p>`}
-          <div class="endless-vocab-cfg-row">
-            <div class="cfg-group">
-              <span class="control-label">词池范围</span>
-              <div class="segmented">
-                ${evScopes.map(({ scope, label, count }) => `<button class="${vcfg.scope === scope ? 'active' : ''}" data-ev-scope="${scope}" aria-pressed="${vcfg.scope === scope}">${label} <small>${count} 词</small></button>`).join('')}
-              </div>
-            </div>
-            <div class="cfg-group">
-              <span class="control-label">特训模式</span>
-              <div class="segmented">
-                ${evModes.map(([k, lbl]) => `<button class="${vcfg.mode === k ? 'active' : ''}" data-ev-mode="${k}">${lbl}</button>`).join('')}
-              </div>
-            </div>
-          </div>
-        </article>`;
-
       /* ② 精编核心词书 */
       const curatedTotal = BOOKS.reduce((sum, b) => sum + bookWords(b.id).length, 0);
       const bookCardsHtml = BOOKS.map((b) => {
@@ -1794,7 +1791,87 @@
           ${drawerHtml}
         </section>`;
 
-      body = `<div class="vocab-books-flow">${focusHtml}${endlessVocabHtml}${curatedHtml}${openHtml}</div>`;
+      body = `<div class="vocab-books-flow">${focusHtml}${curatedHtml}${openHtml}</div>`;
+    } else if (tab === 'endless') {
+      const vcfg = state.endlessVocabCfg || DEFAULTS.endlessVocabCfg;
+      const evScopes = [
+        ['today_new', '今日新增'], ['today_due', '今日到期'],
+        ['learned', '已背/复习词'], ['weak', '易错词'],
+        ['n5', 'N5'], ['n4', 'N4'], ['n3', 'N3'], ['n2', 'N2'], ['n1', 'N1'],
+        ['all', '全部精编']
+      ].map(([scope, label]) => {
+        const pool = getEndlessVocabPool({ scope });
+        return { scope, label, count: pool.length };
+      });
+      const activeScopeObj = evScopes.find((option) => option.scope === vcfg.scope) || evScopes[0];
+      const evCount = activeScopeObj.count;
+      const evModes = [
+        ['mix', '全能交替'], ['listen_mean', '听音辨义'], ['listen_kana', '听音选假名'],
+        ['kana_mean', '纯假名选义'], ['kanji_kana', '看字选音'], ['mean_kana', '看中选假名']
+      ];
+      const emptyHint = (() => {
+        if (evCount > 0) return '';
+        if (vcfg.scope === 'today_new') {
+          return '<div class="endless-vocab-empty"><p>今天还没有新背完或新加入复习的词。去「词书背新词」背完一组，或在「全词表检索」点「加入复习」，就会自动出现在这里。</p><div class="card-actions"><button class="button primary" data-vtab="books">去词书背新词 →</button><button class="button" data-vtab="all">去全词表检索</button></div></div>';
+        }
+        if (vcfg.scope === 'today_due') {
+          return '<div class="endless-vocab-empty"><p>当前没有到期的复习词。你可以切到「今日新增」或「已背/复习词」加练，也可以去背一组新词。</p><div class="card-actions"><button class="button" data-ev-scope="today_new">切到今日新增</button><button class="button" data-ev-scope="learned">切到已背/复习词</button></div></div>';
+        }
+        if (vcfg.scope === 'learned') {
+          return '<div class="endless-vocab-empty"><p>还没有已背或加入复习的词。完成第一组词书学习，或在词典中点击「加入复习」后即可在这里集中特训。</p><div class="card-actions"><button class="button primary" data-vtab="books">去词书背新词 →</button><button class="button" data-vtab="all">去全词表检索</button></div></div>';
+        }
+        if (vcfg.scope === 'weak') {
+          return '<div class="endless-vocab-empty"><p>还没有记录到易错词。先刷几题，遇到不会的词直接点「我不知道」，答错或跳过的词会自动收集到这里。</p><div class="card-actions"><button class="button" data-ev-scope="n5">先刷 N5 词库</button></div></div>';
+        }
+        return `<div class="endless-vocab-empty"><p>${slainScopeMessage}</p><div class="card-actions">${slainLibraryButton}</div></div>`;
+      })();
+      const weakPreview = Object.entries(state.vocabEndlessStats || {})
+        .filter(([id, rec]) => (rec?.fail || 0) > 0 && !hasOwn(state.slainWords, id))
+        .sort((a, b) => (b[1].fail || 0) - (a[1].fail || 0))
+        .slice(0, 10)
+        .map(([id, rec]) => ({ word: WORD_BY_ID.get(id), fail: rec.fail }))
+        .filter((x) => x.word);
+
+      body = `
+        <article class="card endless-vocab-entry">
+          <div class="endless-vocab-entry-head">
+            <div>
+              <span class="eyebrow">ENDLESS VOCAB · 音·假名·义三联特训</span>
+              <h2>单词无限刷</h2>
+              <p class="section-sub">专治“只看汉字猜意思”：屏蔽汉字，强迫耳朵和眼睛把「声音 ↔ 假名 ↔ 词义」直接连成反射；遇到不会的词可点「我不知道」，不靠蒙污染统计。</p>
+            </div>
+            ${evCount ? `<button class="button primary endless-vocab-start" data-start-endless-vocab>开始无限刷 · ${evCount} 词 →</button>` : ''}
+          </div>
+          ${emptyHint}
+          <div class="endless-vocab-cfg-row">
+            <div class="cfg-group">
+              <span class="control-label">词池范围</span>
+              <div class="segmented">
+                ${evScopes.map(({ scope, label, count }) => `<button class="${vcfg.scope === scope ? 'active' : ''}" data-ev-scope="${scope}" aria-pressed="${vcfg.scope === scope}">${label} <small>${count} 词</small></button>`).join('')}
+              </div>
+            </div>
+            <div class="cfg-group">
+              <span class="control-label">特训模式</span>
+              <div class="segmented">
+                ${evModes.map(([k, lbl]) => `<button class="${vcfg.mode === k ? 'active' : ''}" data-ev-mode="${k}">${lbl}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="endless-vocab-toggles">
+            <label class="switch-line auto-toggle">
+              <span>答对自动切下一题</span>
+              <input id="evAutoEntry" type="checkbox" ${vcfg.autoNext ? 'checked' : ''}>
+              <i></i>
+            </label>
+            ${autoPlaySwitch()}
+          </div>
+          ${weakPreview.length ? `
+            <div class="endless-weak-bar">
+              <span class="config-label">历史高频易错词（点词听发音）</span>
+              ${weakPreview.map(({ word, fail }) => `<button class="weak-chip" data-speak="${esc(word.kana)}">${esc(word.kana)} <small>${esc(word.kanji)} · 错${fail}</small></button>`).join('')}
+            </div>
+          ` : ''}
+        </article>`;
     } else if (tab === 'due') {
       const activePool = dueList.length ? dueList : reviewState.extraPool;
       const isExtra = !dueList.length && reviewState.extraPool.length > 0;
@@ -1909,14 +1986,25 @@
       <div class="vocab-page">
         <header class="vocab-hero">
           <div class="card intro-card">
-            <span class="eyebrow">${tab === 'reading' ? `READING · 分级阅读 · ${readingFiltered('全部', 'story').length} 篇故事 + ${readingFiltered('全部', 'dialogue').length} 篇对话` : 'VOCABULARY · 分级词书 + SM-2'}</span>
-            <h2>${tab === 'reading' ? '读得值的短文，听得清的对话' : '把一眼能认的汉字，练成真正能想起的词'}</h2>
+            <span class="eyebrow">${tab === 'reading'
+              ? `READING · 分级阅读 · ${readingFiltered('全部', 'story').length} 篇故事 + ${readingFiltered('全部', 'dialogue').length} 篇对话`
+              : tab === 'endless'
+                ? 'ENDLESS VOCAB · 音·假名·义三联无限刷'
+                : 'VOCABULARY · 分级词书 + SM-2'}</span>
+            <h2>${tab === 'reading'
+              ? '读得值的短文，听得清的对话'
+              : tab === 'endless'
+                ? '屏蔽汉字，把声音和假名练成条件反射'
+                : '把一眼能认的汉字，练成真正能想起的词'}</h2>
             <p class="vocab-intro-copy">${tab === 'reading'
               ? '按等级和体裁选文，点击日文句子即可听读。译文随开随关，生词与语法笔记折叠在文末。'
-              : '每组先逐词精认，再只考刚背过的这组词；过关自动进入间隔复习队列。'}</p>
+              : tab === 'endless'
+                ? '支持按今日新增、今日到期、已背/复习词、易错词与 N5–N1 自由组池循环刷题，答错自动提高复现权重。'
+                : '每组先逐词精认，再只考刚背过的这组词；过关自动进入间隔复习队列。'}</p>
           </div>
           <nav class="subtabs">
             <button class="pill ${tab === 'books' ? 'active' : ''}" data-vtab="books">词书背新词</button>
+            <button class="pill pill-endless ${tab === 'endless' ? 'active' : ''}" data-vtab="endless">单词无限刷</button>
             <button class="pill ${tab === 'due' ? 'active' : ''}" data-vtab="due">到期复习 (${dueList.length})</button>
             <button class="pill ${tab === 'slain' ? 'active' : ''}" data-vtab="slain" id="slainTab">已斩词库 (${slainCount})</button>
             <button class="pill ${tab === 'all' ? 'active' : ''}" data-vtab="all">全词表检索 (${ALL_WORDS.length})</button>
@@ -2549,13 +2637,21 @@
     const valid = (w) => hasChineseGloss(w) && !!w.kana;
     const curated = ZH_WORDS.filter(valid);
     if (scope === 'all') return (curated.length ? curated : ZH_ALL_WORDS.filter(valid)).filter(isAvailableWord);
-    if (scope === 'learned' || scope === 'weak') {
-      const done = new Set(state.vocabDone || []);
+    if (scope === 'today_new') {
+      const todayStr = localDayKey();
+      const srs = state.srs || {};
+      return ZH_ALL_WORDS.filter((w) => valid(w) && isAvailableWord(w) && srs[w.id]?.addedAt && localDayKey(srs[w.id].addedAt) === todayStr);
+    }
+    if (scope === 'today_due') {
+      return getDueWords().filter((w) => valid(w) && isAvailableWord(w));
+    }
+    if (scope === 'learned') {
+      const learnedIds = new Set([...(state.vocabDone || []), ...Object.keys(state.srs || {})]);
+      return ZH_ALL_WORDS.filter((w) => valid(w) && isAvailableWord(w) && learnedIds.has(w.id));
+    }
+    if (scope === 'weak') {
       const stats = state.vocabEndlessStats || {};
-      const list = ZH_ALL_WORDS.filter((w) => valid(w) && (scope === 'learned' ? done.has(w.id) : (stats[w.id]?.fail || 0) > 0));
-      if (list.length >= 6) return list.filter(isAvailableWord);
-      const fallback = bookWords(state.book || 'n5').filter(valid);
-      return (fallback.length ? fallback : curated.slice(0, 80)).filter(isAvailableWord);
+      return ZH_ALL_WORDS.filter((w) => valid(w) && isAvailableWord(w) && (stats[w.id]?.fail || 0) > 0);
     }
     return (OPEN_BLOCKS[scope] || OPEN_BLOCKS.n5 || []).filter((w) => valid(w) && isAvailableWord(w));
   }
@@ -2655,11 +2751,19 @@
   function startEndlessVocab() {
     const cfg = state.endlessVocabCfg || DEFAULTS.endlessVocabCfg;
     const pool = getEndlessVocabPool(cfg);
-    if (!pool.length) { openSlainLibrary(); return; }
+    if (!pool.length) {
+      if (['today_new', 'today_due', 'learned', 'weak'].includes(cfg.scope)) {
+        toast('该词池当前还没有词条，请先背词、加入复习或切换其他词池。');
+      } else {
+        openSlainLibrary();
+      }
+      return;
+    }
     const firstQ = generateEndlessVocabQuestion(pool, '', {}, cfg.mode);
     const scopeNames = {
+      today_new: '今日新增', today_due: '今日到期',
       n5: 'N5 词库', n4: 'N4 词库', n3: 'N3 词库', n2: 'N2 词库', n1: 'N1 词库',
-      learned: '已背词库', weak: '易错专攻', all: '全部精编词'
+      learned: '已背/复习词', weak: '易错专攻', all: '全部精编词'
     };
     const modeNames = {
       mix: '全能交替', listen_mean: '听音辨义', listen_kana: '听音选假名',
@@ -2672,7 +2776,7 @@
       data: { title: `单词无限刷 · ${scopeNames[cfg.scope] || 'N5'}（${modeNames[cfg.mode] || '全能交替'}）` },
       step: 1, studyIndex: 0, qIndex: 0, queue: [],
       originalCount: 0, firstCorrect: 0,
-      answered: false, lastCorrect: false, selected: '',
+      answered: false, lastCorrect: false, gaveUp: false, selected: '',
       star: [], dissect: false, finished: false,
       startedAt: Date.now(),
       endless: {
@@ -2714,20 +2818,22 @@
     en.lastId = nextQ?.item.id || '';
     room.answered = false;
     room.lastCorrect = false;
+    room.gaveUp = false;
     room.selected = '';
     $('#lessonUnit').textContent = `ENDLESS VOCAB · ${en.pool.length} 词循环`;
     renderRoom();
   }
 
-  function submitEndlessVocabAnswer(chosenVal) {
+  function submitEndlessVocabAnswer(chosenVal, gaveUp = false) {
     const en = room.endless;
     if (!en?.currentQ || room.answered) return;
     const q = en.currentQ;
-    const ok = chosenVal === q.answer;
-    recordVocabAnswer(q, ok);
+    const ok = !gaveUp && chosenVal === q.answer;
+    recordVocabAnswer(q, ok, gaveUp);
     room.answered = true;
     room.lastCorrect = ok;
-    room.selected = chosenVal;
+    room.gaveUp = !!gaveUp;
+    room.selected = gaveUp ? '__DONT_KNOW__' : chosenVal;
 
     en.total++;
     state.questions = (state.questions || 0) + 1;
@@ -2840,11 +2946,14 @@
             }).join('')}
           </div>
 
-          <div class="card-actions slay-actions">${slayWordButton(item)}</div>
+          <div class="card-actions slay-actions endless-aux-actions">
+            ${!room.answered ? '<button type="button" class="button endless-dont-know" data-ev-skip aria-keyshortcuts="0">我不知道 · 直接看答案 <kbd>0</kbd></button>' : ''}
+            ${slayWordButton(item)}
+          </div>
           ${room.answered ? `
             <div class="endless-feedback ${room.lastCorrect ? 'good' : 'retry'}">
               <div class="endless-fb-main">
-                <strong>${room.lastCorrect ? '正解！' : '记牢读音与词义：'}${esc(item.kanji)}【${esc(item.kana)}】= ${esc(q.revealMeaning || item.meaning)}</strong>
+                <strong>${room.lastCorrect ? '正解！' : room.gaveUp ? '已记入易错词，直接看答案：' : '记牢读音与词义：'}${esc(item.kanji)}【${esc(item.kana)}】= ${esc(q.revealMeaning || item.meaning)}</strong>
                 <p>
                   ${item.chineseBridge ? esc(item.chineseBridge) : ''}
                   ${item.example?.jp ? ` · 例：${esc(item.example.jp)}（${esc(item.example.zh || '')}）` : ''}
@@ -2934,18 +3043,20 @@
     en.lastHira = nextQ.item.hira;
     room.answered = false;
     room.lastCorrect = false;
+    room.gaveUp = false;
     room.selected = '';
     renderRoom();
   }
 
-  function submitEndlessAnswer(chosenVal) {
+  function submitEndlessAnswer(chosenVal, gaveUp = false) {
     const en = room.endless;
     if (!en || room.answered) return;
     const q = en.currentQ;
-    const ok = chosenVal === q.answer;
+    const ok = !gaveUp && chosenVal === q.answer;
     room.answered = true;
     room.lastCorrect = ok;
-    room.selected = chosenVal;
+    room.gaveUp = !!gaveUp;
+    room.selected = gaveUp ? '__DONT_KNOW__' : chosenVal;
 
     en.total++;
     state.questions = (state.questions || 0) + 1;
@@ -2981,6 +3092,8 @@
           }
         }, 480);
       }
+    } else if (gaveUp) {
+      speakJapanese(q.item.hira);
     }
   }
 
@@ -3058,10 +3171,16 @@
             }).join('')}
           </div>
 
+          ${!room.answered ? `
+            <div class="card-actions endless-aux-actions">
+              <button type="button" class="button endless-dont-know" data-endless-skip aria-keyshortcuts="0">我不知道 · 直接看答案 <kbd>0</kbd></button>
+            </div>
+          ` : ''}
+
           ${room.answered ? `
             <div class="endless-feedback ${room.lastCorrect ? 'good' : 'retry'}">
               <div class="endless-fb-main">
-                <strong>${room.lastCorrect ? `正解！${esc(q.item.hira)} / ${esc(q.item.kata)}（${esc(q.item.romaji)}）` : `记牢它：平「${esc(q.item.hira)}」 ↔ 片「${esc(q.item.kata)}」 = ${esc(q.item.romaji)}`}</strong>
+                <strong>${room.lastCorrect ? `正解！${esc(q.item.hira)} / ${esc(q.item.kata)}（${esc(q.item.romaji)}）` : `${room.gaveUp ? '已记入易错 · ' : '记牢它：'}平「${esc(q.item.hira)}」 ↔ 片「${esc(q.item.kata)}」 = ${esc(q.item.romaji)}`}</strong>
                 ${!room.lastCorrect ? `
                   <p>
                     ${q.item.hiraOrigin ? `母字：平「${esc(q.item.hiraOrigin)}」${q.item.kataOrigin ? ` / 片「${esc(q.item.kataOrigin)}」` : ''} · ` : ''}
@@ -3850,8 +3969,9 @@
       state.grammarDone.push(room.data.id);
     } else if (room.kind === 'vocab') {
       (room.data?.words || []).forEach((w) => {
-        if (!state.vocabDone.includes(w.id)) state.vocabDone.push(w.id);
-        addSrs(w.id, true); // Immediately available in due review / SM-2
+        const isFresh = !state.vocabDone.includes(w.id);
+        if (isFresh) state.vocabDone.push(w.id);
+        addSrs(w.id, true, isFresh); // Immediately available in due review / SM-2
       });
     }
     try { onRoomFinished(); } catch (_) {}
@@ -4149,6 +4269,10 @@
       submitEndlessAnswer(t.dataset.endlessChoice);
       return;
     }
+    if (t.hasAttribute('data-endless-skip')) {
+      submitEndlessAnswer('', true);
+      return;
+    }
     if (t.hasAttribute('data-endless-next')) {
       nextEndlessQuestion();
       return;
@@ -4177,6 +4301,10 @@
     }
     if (t.dataset.evChoice !== undefined) {
       submitEndlessVocabAnswer(t.dataset.evChoice);
+      return;
+    }
+    if (t.hasAttribute('data-ev-skip')) {
+      submitEndlessVocabAnswer('', true);
       return;
     }
     if (t.hasAttribute('data-ev-next')) {
@@ -4460,11 +4588,12 @@
       $$('.reading-zh-hint').forEach((el) => { el.hidden = state.readingZh; });
       return;
     }
-    if (e.target.id === 'evAutoLive') {
+    if (e.target.id === 'evAutoLive' || e.target.id === 'evAutoEntry') {
       state.endlessVocabCfg = state.endlessVocabCfg || { ...DEFAULTS.endlessVocabCfg };
       state.endlessVocabCfg.autoNext = e.target.checked;
       save();
       if (room.open && room.kind === 'endless_vocab') renderRoom();
+      else renderVocab();
       return;
     }
     if (e.target.id === 'endlessAutoNext' || e.target.id === 'endlessAutoLive') {
@@ -4531,6 +4660,8 @@
         }
         if (/^[1-4]$/.test(e.key) && !room.answered) {
           $$('.endless-choice')[Number(e.key) - 1]?.click();
+        } else if (e.key === '0' && !room.answered) {
+          $('[data-ev-skip], [data-endless-skip]')?.click();
         }
         return;
       }
@@ -5370,9 +5501,9 @@
       '<h2>欢迎来到 KOTO 和纸书房</h2>' +
       '<p class="section-sub">先告诉我你现在在哪里，我把最该做的那一件事直接递给你。書房=进度、成就与工具中心；朱印=学习成就印章/完成记录。</p>' +
       '<div class="onboarding-paths">' +
-      '<button class="path-option" data-onboard-path="zero"><b>🌱 零基础起步</b><span>从あ行五个元音开始，3 分钟体验第一关</span><i>约 3 分钟</i></button>' +
-      '<button class="path-option" data-onboard-path="n2"><b>📘 已会五十音 · 目标 N2</b><span>直接进入词书与系统语法，稳步打通 N2</span><i>推荐</i></button>' +
-      '<button class="path-option" data-onboard-path="n1"><b>🏆 有 N2 基础 · 冲刺 N1</b><span>直指 N1 高阶词书、社论语法与模拟考场</span><i>进阶</i></button>' +
+      '<button type="button" class="path-option" data-onboard-path="zero"><span class="path-option-body"><span class="path-option-head"><b>🌱 零基础起步</b><i>约 3 分钟</i></span><span class="path-option-desc">从あ行五个元音开始，3 分钟体验第一关</span></span></button>' +
+      '<button type="button" class="path-option" data-onboard-path="n2"><span class="path-option-body"><span class="path-option-head"><b>📘 已会五十音 · 目标 N2</b><i>推荐</i></span><span class="path-option-desc">直接进入词书与系统语法，稳步打通 N2</span></span></button>' +
+      '<button type="button" class="path-option" data-onboard-path="n1"><span class="path-option-body"><span class="path-option-head"><b>🏆 有 N2 基础 · 冲刺 N1</b><i>进阶</i></span><span class="path-option-desc">直指 N1 高阶词书、社论语法与模拟考场</span></span></button>' +
       '</div></div>';
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
@@ -6207,8 +6338,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.2.4';
-  const APP_BUILD = 424;
+  const APP_VERSION = '4.2.5';
+  const APP_BUILD = 425;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;

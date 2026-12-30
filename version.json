@@ -1,20 +1,20 @@
 {
-  "version": "4.2.4",
-  "build": 424,
-  "released": "2026-12-27",
-  "notes": "社区反馈紧急修复：① 根治在线网页版在现代手机浏览器（如夸克 Chrome 144）因加载 6 MB 词库超过 3.2 秒误弹「WebView 版本过旧」且遮罩不自动消失的问题（改为 DOMContentLoaded 后检测、启动完成自动清罩、区分网络慢与旧版 WebView）；② 补齐安卓 APK v1/v2/v3 三重签名，替换已失效及 302 跳转下载镜像为直达 200 的香港/EdgeOne 加速，新增 App 内置浏览器防「解析包出错」提示。",
+  "version": "4.2.5",
+  "build": 425,
+  "released": "2026-12-30",
+  "notes": "响应社区 7 项深度反馈：①「单词无限刷」升级为「語·背单词」独立并列子标签；② 修复「已背词/易错词」不足 6 词时静默顶包 80 词且漏算「加入复习」词条的 Bug，新增「今日新增」与「今日到期」词池；③ 单词与五十音无限刷新增「我不知道 · 直接看答案 (0)」按钮，避免纯蒙 25% 污染统计；④ 全词表检索改为「词形精确→前缀→包含→释义→桥接→例句」多级排序；⑤ 重写精编 480 核心词书中全部 84 条模板拼接例句并同步重录原装七海离线音频（全库仍 8,421 音）；⑥ 加固入室引导卡片结构，彻底兼容旧版 WebView 杜绝竖排塌陷。",
   "android": {
-    "version": "4.2.4",
-    "build": 424,
-    "size": "50.7 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.4/KOTO-4.2.4.apk",
+    "version": "4.2.5",
+    "build": 425,
+    "size": "49.8 MB",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.5/KOTO-4.2.5.apk",
     "page": "https://achange-e.github.io/koto/"
   },
   "windows": {
-    "version": "4.2.4",
-    "build": 424,
-    "size": "50.8 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.4/KOTO-4.2.4.exe",
+    "version": "4.2.5",
+    "build": 425,
+    "size": "49.9 MB",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.5/KOTO-4.2.5.exe",
     "page": "https://achange-e.github.io/koto/"
   }
 }
