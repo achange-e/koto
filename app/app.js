@@ -1394,9 +1394,52 @@
     return w.rubyHtml || esc(w.kanji || w.kana || '');
   }
 
+  function formatBridgeText(w, withLabel = false) {
+    const raw = String(w?.chineseBridge || '').trim();
+    if (!raw) return '';
+    if (raw.startsWith('EN · ')) {
+      const en = raw.slice(5).trim();
+      return en ? `参考英义：${en}` : '';
+    }
+    if (raw.startsWith('OpenJLPT 英文义待中文校订：')) {
+      const en = raw.slice('OpenJLPT 英文义待中文校订：'.length).trim();
+      return en ? `参考英义：${en}` : '';
+    }
+    return withLabel ? `中文汉字桥接：${raw}` : raw;
+  }
+
+  function formatBridgeHtml(w, withLabel = false) {
+    const txt = formatBridgeText(w, withLabel);
+    return txt ? `<p class="bridge-note">${esc(txt)}</p>` : '';
+  }
+
+  function exampleTranslationText(ex) {
+    if (!ex) return '';
+    const zh = String(ex.zh || '').trim();
+    if (zh && !zh.startsWith('英文原句：')) return zh;
+    const en = String(ex.en || (zh.startsWith('英文原句：') ? zh.slice('英文原句：'.length) : '') || '').trim();
+    return en ? `EN · ${en}` : '';
+  }
+
+  function openCumulativeWords(lv) {
+    const order = ['n5', 'n4', 'n3', 'n2', 'n1'];
+    if ((lv === 'n2' || lv === 'n1') && Array.isArray(OPEN_TARGET_WORDS[`${lv}Cumulative`])) {
+      return OPEN_TARGET_WORDS[`${lv}Cumulative`];
+    }
+    const idx = order.indexOf(lv);
+    if (idx < 0) return OPEN_BLOCKS[lv] || [];
+    const out = [];
+    for (let i = 0; i <= idx; i++) {
+      const arr = OPEN_BLOCKS[order[i]];
+      if (Array.isArray(arr)) out.push(...arr);
+    }
+    return out;
+  }
+
   function renderWordCard(w) {
     const inSrs = !!state.srs[w.id];
     const learned = state.vocabDone.includes(w.id);
+    const exTrans = exampleTranslationText(w.example);
     return `
       <article class="card word-card">
         <div class="word-top">
@@ -1407,12 +1450,12 @@
           <span class="level-tag">${w.isFalseFriend ? '伪朋友' : esc(w.level)}</span>
         </div>
         <p class="word-meaning">${esc(w.meaning)}</p>
-        <p class="bridge-note">${esc(w.chineseBridge)}</p>
+        ${formatBridgeHtml(w, false)}
         ${renderWordPitch(w)}
         ${w.example ? `
           <div class="example">
             <div class="ex-jp">${w.example.rubyHtml || esc(w.example.jp)}</div>
-            <small>${esc(w.example.zh)}</small>
+            ${exTrans ? `<small>${esc(exTrans)}</small>` : ''}
           </div>
         ` : ''}
         <div class="card-actions">
@@ -1458,9 +1501,12 @@
     const kana = String(w.kana || '').toLowerCase();
     const romaji = String(w.romaji || '').toLowerCase();
     const meaning = String(w.meaning || '').toLowerCase();
-    const bridge = String(w.chineseBridge || '').toLowerCase();
+    const rawBridge = String(w.chineseBridge || '');
+    const bridge = rawBridge.replace(/^(?:EN · |OpenJLPT 英文义待中文校订：)/, '').toLowerCase();
     const exJp = String(w.example?.jp || '').toLowerCase();
-    const exZh = String(w.example?.zh || '').toLowerCase();
+    const rawExZh = String(w.example?.zh || '');
+    const exZh = rawExZh.startsWith('英文原句：') ? '' : rawExZh.toLowerCase();
+    const exEn = String(w.example?.en || '').toLowerCase();
 
     if (kanji === needle || kana === needle || romaji === needle) return 100;
     if (kanji.startsWith(needle) || kana.startsWith(needle) || romaji.startsWith(needle)) return 85;
@@ -1469,7 +1515,7 @@
     if (senses.includes(needle)) return 55;
     if (meaning.includes(needle)) return 40;
     if (bridge.includes(needle)) return 25;
-    if (exJp.includes(needle) || exZh.includes(needle)) return 10;
+    if (exJp.includes(needle) || exZh.includes(needle) || exEn.includes(needle)) return 10;
     return 0;
   }
 
@@ -1602,7 +1648,11 @@
     const dueList = getDueWords();
     const totalSrs = Object.keys(state.srs).filter((id) => !hasOwn(state.slainWords, id)).length;
     const slainCount = Object.keys(state.slainWords).length;
-    const pctOf = (done, total) => (total ? Math.round((done / total) * 100) : 0);
+    const pctOf = (done, total) => {
+      if (!total) return 0;
+      if (done >= total) return 100;
+      return Math.min(99, Math.round((done / total) * 100));
+    };
     let body = '';
 
     if (tab === 'books' && activeBook) {
@@ -1681,30 +1731,40 @@
         </section>`;
 
       /* ③ OpenJLPT 累计冲刺词库 */
+      const learnedSet = new Set(state.vocabDone || []);
       const openLevelCard = (lv, tier) => {
-        const levelTotal = OPEN_COUNTS[lv] || 0;
-        const cumulativeWords = (lv === 'n2' || lv === 'n1') && OPEN_TARGET_WORDS[`${lv}Cumulative`]
-          ? OPEN_TARGET_WORDS[`${lv}Cumulative`]
-          : (OPEN_BLOCKS[lv] || []);
-        const total = OPEN_CUMULATIVE[lv] || levelTotal;
-        const done = cumulativeWords.filter((w) => state.vocabDone.includes(w.id)).length;
-        const available = cumulativeWords.some(isAvailableWord);
-        const pct = pctOf(done, total);
-        const LV = lv.toUpperCase();
         const isSprint = tier === 'sprint';
-        return `<article class="book-card openjlpt-level-card ${isSprint ? 'is-sprint' : 'is-base'}">
+        const levelAll = OPEN_BLOCKS[lv] || [];
+        const levelTotal = levelAll.length;
+        const cumAll = openCumulativeWords(lv);
+        const targetAll = isSprint ? cumAll : levelAll;
+        const pool = targetAll.filter(isAvailableWord);
+        const slainInPool = targetAll.length - pool.length;
+        const total = pool.length;
+        const done = pool.filter((w) => learnedSet.has(w.id)).length;
+        const remaining = Math.max(0, total - done);
+        const pct = pctOf(done, total);
+        const cumAvail = cumAll.filter(isAvailableWord);
+        const cumDone = cumAvail.filter((w) => learnedSet.has(w.id)).length;
+        const LV = lv.toUpperCase();
+        const subLine = isSprint
+          ? `本级 ${levelTotal} 词 · 累计可练 ${total} 词${slainInPool ? `（已斩 ${slainInPool}）` : ''}`
+          : (lv === 'n5'
+            ? `本级 ${levelTotal} 词${slainInPool ? `（已斩 ${slainInPool}）` : ''}`
+            : `本级 ${levelTotal} 词${slainInPool ? `（已斩 ${slainInPool}）` : ''} · 含前级累计已背 ${cumDone} / ${cumAvail.length}`);
+        return `<article class="book-card openjlpt-level-card ${isSprint ? 'is-sprint' : 'is-base'} ${total > 0 && remaining === 0 ? 'is-done' : ''}">
           <div class="book-card-top">
             <span class="level-tag">${LV} · OpenJLPT</span>
-            <span class="tier-mark">${isSprint ? '冲刺' : '地基'}</span>
+            <span class="tier-mark">${total > 0 && remaining === 0 ? '已背完 ✓' : (isSprint ? '冲刺' : '地基')}</span>
           </div>
-          <h3>${LV} 累计词库</h3>
-          <p>本级 ${levelTotal} 词 · 累计 ${OPEN_CUMULATIVE[lv] || levelTotal} 词</p>
+          <h3>${LV} ${isSprint ? '累计词库' : '核心词库'}</h3>
+          <p>${subLine}</p>
           <div class="book-card-progress">
             <div class="progress-label"><span>已背 ${done} / ${total}</span><strong>${pct}%</strong></div>
             <div class="bar"><i style="width:${pct}%"></i></div>
           </div>
           <div class="card-foot">
-            ${available ? `<button class="button ${isSprint ? 'primary' : 'ghost'}" data-openjlpt-study-level="${lv}"${lv === 'n5' ? ' aria-haspopup="dialog"' : ''}>开始${LV}词库 →</button>`
+            ${total ? `<button class="button ${remaining === 0 ? 'ghost' : (isSprint ? 'primary' : 'ghost')}" data-openjlpt-study-level="${lv}" aria-haspopup="dialog">${remaining > 0 ? `开始${LV}词库（剩 ${remaining} 新词）→` : `已全部背完 · 随机温习${LV} →`}</button>`
               : `<p class="section-sub">这个词库的词已全部斩完。</p>${slainLibraryButton}`}
           </div>
         </article>`;
@@ -1729,18 +1789,19 @@
 
       const blockCardsHtml = openJlptDrawerOpen ? shownBlocks.map((block) => {
         const words = block.words.filter(isAvailableWord);
-        const done = words.filter((w) => state.vocabDone.includes(w.id)).length;
+        const done = words.filter((w) => learnedSet.has(w.id)).length;
+        const rem = Math.max(0, words.length - done);
         const pct = pctOf(done, words.length);
-        return `<article class="book-card openjlpt-card ${pct === 100 ? 'is-done' : ''}">
+        return `<article class="book-card openjlpt-card ${words.length > 0 && rem === 0 ? 'is-done' : ''}">
           <span class="level-tag">${esc(block.level)} · 开源</span>
           <h3>${esc(block.label || block.id)}</h3>
-          <p>${words.length ? `${words.length} 词可练 · 在线朗读` : '这一块的词已全部斩完。'}</p>
+          <p>${words.length ? (rem > 0 ? `剩 ${rem} 个新词 · 离线七海原声` : `全部 ${words.length} 词已背完 · 可随机温习`) : '这一块的词已全部斩完。'}</p>
           <div class="book-card-progress">
             <div class="progress-label"><span>已背 ${done} / ${words.length}</span><strong>${pct}%</strong></div>
             <div class="bar"><i style="width:${pct}%"></i></div>
           </div>
           <div class="card-foot">
-            ${words.length ? `<button class="button ghost" data-openjlpt-study-block="${esc(block.id)}" aria-haspopup="dialog">开始背这一块 →</button>` : slainLibraryButton}
+            ${words.length ? `<button class="button ghost" data-openjlpt-study-block="${esc(block.id)}" aria-haspopup="dialog">${rem > 0 ? '继续背这一块 →' : '随机温习这一块 →'}</button>` : slainLibraryButton}
           </div>
         </article>`;
       }).join('') : '';
@@ -1772,7 +1833,7 @@
             <div class="openjlpt-head-copy">
               <span class="eyebrow">OPEN SOURCE VOCABULARY</span>
               <h2>OpenJLPT 累计冲刺词库</h2>
-              <p>累计学习目标，非官方固定词表；英文义与东京音调仍需人工校订，新词使用浏览器 / Edge 在线 TTS。</p>
+              <p>累计学习目标，非官方固定词表；全部 7,295 词已完成中文释义校订并配齐离线七海原声，东京音调持续核实中。</p>
             </div>
             <a class="openjlpt-source-link" href="https://github.com/evanclan/OpenJLPT" target="_blank" rel="noreferrer">CC BY-SA 4.0 · GitHub ↗</a>
           </header>
@@ -1900,11 +1961,11 @@
                 <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)}</div>
                 <p class="word-meaning">${esc(w.meaning)}</p>
                 ${renderWordPitch(w)}
-                <p class="bridge-note">中文汉字桥接：${esc(w.chineseBridge)}</p>
+                ${formatBridgeHtml(w, true)}
                 ${w.example ? `
                   <div class="example vocab-example">
                     <div class="ex-jp">${w.example.rubyHtml || esc(w.example.jp)}</div>
-                    <small>${esc(w.example.zh)}</small>
+                    ${exampleTranslationText(w.example) ? `<small>${esc(exampleTranslationText(w.example))}</small>` : ''}
                     <button class="button example-speak" data-speak="${esc(w.example.jp)}">🔊 读例句</button>
                   </div>
                 ` : ''}
@@ -2572,6 +2633,12 @@
 
   function openRoom(kind, data, quizQueue) {
     const prepared = (quizQueue || []).map((q) => prepareQuestion(q, false));
+    const wordNeed = {};
+    if (kind === 'vocab') {
+      prepared.forEach((q) => {
+        if (q.word?.id) wordNeed[q.word.id] = (wordNeed[q.word.id] || 0) + 1;
+      });
+    }
     room = {
       open: true,
       kind,
@@ -2582,6 +2649,9 @@
       queue: prepared,
       originalCount: prepared.length,
       firstCorrect: 0,
+      wordNeed,
+      wordHits: {},
+      savedMidway: 0,
       answered: false,
       lastCorrect: false,
       selected: '',
@@ -2616,6 +2686,12 @@
       touchStudyDay(mins);
       save();
     }
+    const midwaySaved = (!room.finished && room.kind === 'vocab' && room.savedMidway > 0) ? room.savedMidway : 0;
+    if (midwaySaved > 0) {
+      const mins = Math.max(1, Math.round((Date.now() - room.startedAt) / 60000));
+      touchStudyDay(mins);
+      save();
+    }
     const screen = $('#lessonScreen');
     if (screen && screen.classList.contains('open')) {
       screen.classList.remove('open');
@@ -2624,6 +2700,9 @@
       document.body.classList.remove('lesson-open');
       room.open = false;
       renderAll();
+      if (midwaySaved > 0) {
+        toast(`已自动保存本轮掌握的 ${midwaySaved} 个新词，下次不会重复背`);
+      }
       if (room.data?.blockId && currentView === 'vocab' && state.vocabTab === 'books') {
         const button = $(`#vocabMount [data-openjlpt-study-block="${CSS.escape(room.data.blockId)}"]`);
         button?.focus({ preventScroll: true });
@@ -2955,8 +3034,8 @@
               <div class="endless-fb-main">
                 <strong>${room.lastCorrect ? '正解！' : room.gaveUp ? '已记入易错词，直接看答案：' : '记牢读音与词义：'}${esc(item.kanji)}【${esc(item.kana)}】= ${esc(q.revealMeaning || item.meaning)}</strong>
                 <p>
-                  ${item.chineseBridge ? esc(item.chineseBridge) : ''}
-                  ${item.example?.jp ? ` · 例：${esc(item.example.jp)}（${esc(item.example.zh || '')}）` : ''}
+                  ${formatBridgeText(item, false) ? esc(formatBridgeText(item, false)) : ''}
+                  ${item.example?.jp ? ` · 例：${esc(item.example.jp)}${exampleTranslationText(item.example) ? `（${esc(exampleTranslationText(item.example))}）` : ''}` : ''}
                 </p>
                 ${wordShadowToolbar(item)}
               </div>
@@ -3244,7 +3323,7 @@
         audio: w.kana,
         choices: shuffle([w.meaning, ...distractors]),
         answer: w.meaning,
-        note: `${w.kanji}（${w.kana}）= ${w.meaning}。${w.chineseBridge || ''}`,
+        note: `${w.kanji}（${w.kana}）= ${w.meaning}。${formatBridgeText(w, false)}`,
         word: w
       };
     });
@@ -3280,81 +3359,95 @@
     openRoom('vocab', {
       id: activeBook.id,
       level: activeBook.level,
-      title: activeBook.title,
+      title: batch.isReviewBatch ? `温习 · ${activeBook.title}` : activeBook.title,
+      isReviewBatch: batch.isReviewBatch,
       words: batch.words
     }, qs);
   }
 
   function startOpenJlptSession(level) {
-    if (level === 'n5') {
-      const blocks = OPEN_STUDY_BLOCKS.filter((block) => block.level === 'N5');
-      if (blocks.length) {
-        const learned = new Set(state.vocabDone);
-        const block = blocks.find((b) => b.words.some((w) => isAvailableWord(w) && !learned.has(w.id)))
-          || blocks.find((b) => b.words.some(isAvailableWord));
-        if (!block) { openSlainLibrary(); return; }
-        openVocabBlockSetup(block, true);
-        return;
-      }
-    }
-    const targetKey = (level === 'n2' || level === 'n1') ? `${level}Cumulative` : level;
-    const sourceWords = (OPEN_TARGET_WORDS[targetKey] || OPEN_BLOCKS[level] || []).filter(isAvailableWord);
-    if (!sourceWords.length) { openSlainLibrary(); return; }
-    const learned = new Set(state.vocabDone);
-    const freshWords = sourceWords.filter((w) => !learned.has(w.id));
-    const words = (freshWords.length ? freshWords : shuffle(sourceWords)).slice(0, 100);
-    const label = level.toUpperCase();
-    const qs = buildVocabQuestions(words, `openjlpt-${level}`);
-    openRoom('vocab', { id: `openjlpt-${level}`, level: label, title: `OpenJLPT ${label} · ${words.length} 词学习组`, words }, qs);
+    const isSprint = level === 'n2' || level === 'n1';
+    const rawPool = isSprint ? openCumulativeWords(level) : (OPEN_BLOCKS[level] || []);
+    const available = rawPool.filter(isAvailableWord);
+    if (!available.length) { openSlainLibrary(); return; }
+    const LV = level.toUpperCase();
+    openVocabBlockSetup({
+      id: `level-${level}`,
+      openJlptLevel: level,
+      level: LV,
+      label: isSprint ? `OpenJLPT ${LV} 累计词库` : `OpenJLPT ${LV} 核心词库`,
+      words: rawPool
+    }, true);
   }
 
-  function vocabBlockCount(choice, total) {
-    return Number.isFinite(choice) ? Math.max(1, Math.min(total, Math.trunc(choice))) : total;
+  function vocabBlockCount(choice, cap, defaultSize = 20) {
+    if (choice === 'all') return cap;
+    const n = Number.isFinite(choice) ? Math.trunc(choice) : defaultSize;
+    return Math.max(1, Math.min(cap, n));
   }
 
   function pickVocabBlockWords(words, count) {
     const learned = new Set(state.vocabDone);
+    const fresh = words.filter((word) => !learned.has(word.id));
+    if (fresh.length) {
+      return { words: fresh.slice(0, count), isReviewBatch: false };
+    }
     const now = Date.now();
-    const fresh = [];
     const review = [];
     const mastered = [];
     for (const word of words) {
       const srs = state.srs[word.id];
-      if (!learned.has(word.id)) fresh.push(word);
-      else if (srs && (srs.reps === 0 || (srs.dueAt || 0) <= now)) review.push(word);
+      if (srs && (srs.reps === 0 || (srs.dueAt || 0) <= now)) review.push(word);
       else mastered.push(word);
     }
-    return [...fresh, ...review, ...shuffle(mastered)].slice(0, count);
+    return { words: [...shuffle(review), ...shuffle(mastered)].slice(0, count), isReviewBatch: true };
   }
 
   function openVocabBlockSetup(block, fromLevel = false) {
     if (!block) return;
-    const available = block.words.filter(isAvailableWord);
+    const available = (block.words || []).filter(isAvailableWord);
     const total = available.length;
     if (!total) { openSlainLibrary(); return; }
     const dialog = $('#vocabBlockSetup');
     if (dialog.open) return;
+
+    const learned = new Set(state.vocabDone || []);
+    const freshCount = available.filter((w) => !learned.has(w.id)).length;
+    const doneCount = total - freshCount;
+    const isReviewMode = freshCount === 0;
+    const poolCount = isReviewMode ? total : freshCount;
+    const maxBatch = Math.min(poolCount, 100);
     const title = block.label || block.id;
-    let choice = Number.isFinite(state.vocabBlockSize) ? state.vocabBlockSize : 'all';
-    let count = vocabBlockCount(choice, total);
+    const saved = state.vocabBlockSize;
+    const fallbackDefault = Math.min(20, maxBatch);
+    let choice = (saved === 'all' && maxBatch <= 50 && !fromLevel)
+      ? 'all'
+      : (Number.isFinite(saved) ? Math.min(Math.max(1, Math.trunc(saved)), maxBatch) : fallbackDefault);
+    let count = vocabBlockCount(choice, maxBatch, fallbackDefault);
     let edited = false;
+
+    const presetVals = maxBatch <= 50 ? [10, 20, 30, 40, 50, 'all'] : [10, 20, 30, 50, 100];
+    const subtitleText = isReviewMode
+      ? `已背 ${doneCount} / ${total}（新词已全部背完 ✓ · 本轮为随机温习，不增加已背数）`
+      : `剩余未背新词 ${freshCount} 词（已背 ${doneCount} / ${total} · 只出未背新词，不重复）`;
 
     dialog.innerHTML = `
       <form novalidate>
         <header>
           <p>${esc(title)}</p>
-          <h2 id="vocabBlockSetupTitle" tabindex="-1" autofocus>本次背诵数量</h2>
+          <h2 id="vocabBlockSetupTitle" tabindex="-1" autofocus>${isReviewMode ? '随机温习数量' : '本次背诵新词数量'}</h2>
+          <p class="section-sub" style="margin-top:4px">${esc(subtitleText)}</p>
         </header>
         <div class="vocab-block-presets" role="group" aria-label="快捷词数">
-          ${[10, 20, 30, 40, 50, 'all'].map((size) => `
-            <button type="button" class="button" data-block-count="${size}" aria-pressed="false" ${size !== 'all' && size > total ? 'disabled' : ''}>
-              ${size === 'all' ? `全部（${total}）` : size}
+          ${presetVals.map((size) => `
+            <button type="button" class="button" data-block-count="${size}" aria-pressed="false" ${size !== 'all' && size > maxBatch ? 'disabled' : ''}>
+              ${size === 'all' ? `${isReviewMode ? '全部温习' : '全部新词'}（${maxBatch}）` : size}
             </button>`).join('')}
         </div>
         <div class="vocab-block-custom">
           <label for="vocabBlockCount">自定义词数</label>
-          <input type="number" id="vocabBlockCount" min="1" max="${total}" step="1" inputmode="numeric" aria-describedby="vocabBlockRange">
-          <span id="vocabBlockRange">1–${total} 词</span>
+          <input type="number" id="vocabBlockCount" min="1" max="${maxBatch}" step="1" inputmode="numeric" aria-describedby="vocabBlockRange">
+          <span id="vocabBlockRange">1–${maxBatch} 词</span>
         </div>
         <footer>
           <button type="button" class="button ghost" data-block-cancel>取消</button>
@@ -3368,10 +3461,10 @@
     const update = () => {
       input.value = count;
       presets.forEach((button) => button.setAttribute('aria-pressed', button.dataset.blockCount === String(choice)));
-      start.textContent = `开始背诵 · ${count} 词 →`;
+      start.textContent = isReviewMode ? `开始随机温习 · ${count} 词 →` : `开始背新词 · ${count} 词 →`;
     };
     const select = (value) => {
-      count = vocabBlockCount(value, total);
+      count = vocabBlockCount(value, maxBatch, fallbackDefault);
       choice = value === 'all' ? value : count;
       edited = false;
       state.vocabBlockSize = choice;
@@ -3399,14 +3492,18 @@
     dialog.querySelector('form').addEventListener('submit', (event) => {
       event.preventDefault();
       commitInput();
-      const words = pickVocabBlockWords(available, count);
-      const id = `openjlpt-${block.id}`;
-      if (fromLevel) {
-        openJlptDrawerOpen = true;
-        openJlptBlockFilter = block.level;
-      }
+      const picked = pickVocabBlockWords(available, count);
+      const id = block.openJlptLevel ? `openjlpt-${block.openJlptLevel}` : `openjlpt-${block.id}`;
       closeDialogSafe(dialog);
-      openRoom('vocab', { id, blockId: block.id, level: block.level, title, words }, buildVocabQuestions(words, id));
+      openRoom('vocab', {
+        id,
+        openJlptLevel: block.openJlptLevel || '',
+        blockId: block.openJlptLevel ? '' : block.id,
+        level: block.level,
+        isReviewBatch: picked.isReviewBatch,
+        title: picked.isReviewBatch ? `温习 · ${title}（${picked.words.length} 词）` : `${title} · 新词 ${picked.words.length} 词`,
+        words: picked.words
+      }, buildVocabQuestions(picked.words, id));
       $('#lessonScreen').scrollTop = 0;
       $('#lessonTitle').focus({ preventScroll: true });
     });
@@ -3441,7 +3538,7 @@
           audio: w.kana,
           choices: shuffle([w.meaning, ...dist]),
           answer: w.meaning,
-          note: `${w.kanji}（${w.kana}）= ${w.meaning}。${w.chineseBridge}`
+          note: `${w.kanji}（${w.kana}）= ${w.meaning}。${formatBridgeText(w, false)}`
         };
       });
     };
@@ -3505,11 +3602,11 @@
         <div class="word-kana">${esc(w.kana)} · ${esc(w.romaji)} · ${esc(w.pos || '')}</div>
         ${renderWordPitch(w)}
         <p class="word-meaning">${esc(w.meaning)}</p>
-        <p class="bridge-note">中文汉字桥接：${esc(w.chineseBridge)}</p>
+        ${formatBridgeHtml(w, true)}
         ${w.example ? `
           <div class="example vocab-example">
             <div class="ex-jp">${w.example.rubyHtml || esc(w.example.jp)}</div>
-            <small>${esc(w.example.zh)}</small>
+            ${exampleTranslationText(w.example) ? `<small>${esc(exampleTranslationText(w.example))}</small>` : ''}
             <button class="button example-speak" data-speak="${esc(w.example.jp)}">🔊 读例句</button>
           </div>
         ` : ''}
@@ -3644,12 +3741,31 @@
       return nextL ? { attr: `data-next-grammar="${esc(nextL.id)}"`, label: `下一课：${nextL.title} →` } : null;
     }
     if (room.kind === 'vocab') {
+      const learned = new Set(state.vocabDone || []);
+      if (room.data.openJlptLevel) {
+        const lv = room.data.openJlptLevel;
+        const pool = ((lv === 'n2' || lv === 'n1') ? openCumulativeWords(lv) : (OPEN_BLOCKS[lv] || [])).filter(isAvailableWord);
+        const rem = pool.filter((w) => !learned.has(w.id)).length;
+        return rem > 0
+          ? { attr: `data-openjlpt-study-level="${esc(lv)}" aria-haspopup="dialog"`, label: `继续背 ${lv.toUpperCase()} 新词（剩 ${rem} 词）→` }
+          : null;
+      }
       if (room.data.blockId) {
         const block = OPEN_STUDY_BLOCKS.find((b) => b.id === room.data.blockId);
-        const hasNew = block?.words.some((w) => isAvailableWord(w) && !state.vocabDone.includes(w.id));
-        return hasNew ? { attr: `data-openjlpt-study-block="${esc(block.id)}" aria-haspopup="dialog"`, label: '继续背这一块 →' } : null;
+        const rem = block ? block.words.filter((w) => isAvailableWord(w) && !learned.has(w.id)).length : 0;
+        if (rem > 0) {
+          return { attr: `data-openjlpt-study-block="${esc(block.id)}" aria-haspopup="dialog"`, label: `继续背这一块（剩 ${rem} 新词）→` };
+        }
+        const nextBlock = block && OPEN_STUDY_BLOCKS.find((b) => b.level === block.level && b.id !== block.id && b.words.some((w) => isAvailableWord(w) && !learned.has(w.id)));
+        return nextBlock
+          ? { attr: `data-openjlpt-study-block="${esc(nextBlock.id)}" aria-haspopup="dialog"`, label: `下一块：${nextBlock.label || nextBlock.id} →` }
+          : null;
       }
-      return { attr: 'data-next-vocab="1"', label: '再背下一组词 →' };
+      const activeBook = BOOKS.find((x) => x.id === state.book) || BOOKS[0];
+      const bookRem = activeBook ? bookWords(activeBook.id).filter((w) => isAvailableWord(w) && !learned.has(w.id)).length : 0;
+      return bookRem > 0
+        ? { attr: 'data-next-vocab="1"', label: `再背下一组新词（剩 ${bookRem} 词）→` }
+        : { attr: 'data-next-vocab="1"', label: '随机温习本词书 →' };
     }
     return null;
   }
@@ -3665,7 +3781,10 @@
 
     const sub = room.kind === 'kana'
       ? (pct === 100 ? '纯假名小测全数通过，已为你解锁下一行。' : '本关纯假名小测已完成，可点击下方胶囊继续巩固。')
-      : room.kind === 'vocab' ? `${blockCount ? `本轮完成 ${blockCount} 词。` : ''}这组词已标记掌握并入 SM-2 记忆曲线，按时提醒复习。`
+      : room.kind === 'vocab'
+        ? (room.data.isReviewBatch
+          ? `本轮随机温习完成（共 ${(room.data.words || []).length} 词）。温习用于巩固记忆，不重复增加已背新词数。`
+          : `本轮完成 ${(room.data.words || []).length} 个新词，已标记掌握并入 SM-2 记忆曲线，按时提醒复习。`)
       : room.kind === 'grammar' ? '本节语法公式与例句已收入书房，可直通下一课。'
       : '随堂热身完成，手感已经拉满。';
 
@@ -3943,6 +4062,21 @@
     room.lastCorrect = ok;
     state.questions = (state.questions || 0) + 1;
     try { if (ok) sfxGood(room.firstCorrect); else sfxBad(); } catch (_) {}
+
+    if (room.kind === 'vocab' && ok && q.word?.id) {
+      const wid = q.word.id;
+      room.wordHits = room.wordHits || {};
+      room.wordHits[wid] = (room.wordHits[wid] || 0) + 1;
+      const need = (room.wordNeed && room.wordNeed[wid]) || 2;
+      if (room.wordHits[wid] >= need) {
+        const isFresh = !state.vocabDone.includes(wid);
+        if (isFresh) {
+          state.vocabDone.push(wid);
+          room.savedMidway = (room.savedMidway || 0) + 1;
+        }
+        addSrs(wid, true, isFresh);
+      }
+    }
 
     if (!q._retry && ok) {
       q.firstCorrect = true;
@@ -6338,8 +6472,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.2.5';
-  const APP_BUILD = 425;
+  const APP_VERSION = '4.2.6';
+  const APP_BUILD = 426;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;

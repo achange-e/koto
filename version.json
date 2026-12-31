@@ -1,20 +1,20 @@
 {
-  "version": "4.2.5",
-  "build": 425,
-  "released": "2026-12-30",
-  "notes": "响应社区 7 项深度反馈：①「单词无限刷」升级为「語·背单词」独立并列子标签；② 修复「已背词/易错词」不足 6 词时静默顶包 80 词且漏算「加入复习」词条的 Bug，新增「今日新增」与「今日到期」词池；③ 单词与五十音无限刷新增「我不知道 · 直接看答案 (0)」按钮，避免纯蒙 25% 污染统计；④ 全词表检索改为「词形精确→前缀→包含→释义→桥接→例句」多级排序；⑤ 重写精编 480 核心词书中全部 84 条模板拼接例句并同步重录原装七海离线音频（全库仍 8,421 音）；⑥ 加固入室引导卡片结构，彻底兼容旧版 WebView 杜绝竖排塌陷。",
+  "version": "4.2.6",
+  "build": 426,
+  "released": "2026-12-31",
+  "notes": "响应社区两条核心反馈并根治重复背词：① 修复 OpenJLPT N4/N3 卡片分子仅计本级、分母却按累计计算导致永远卡死在 51%/58%（如 567/1122）的问题，统一分子分母口径并剔除已斩词；② 彻底根治 4 条重复背词通道——N5–N1 全部接入自选新词量弹窗且严格只出未背新词，本级新词背完显式标为「已背完 ✓ · 随机温习模式」，通关「继续背下一组」留在当前等级/词块，中途退出自动保存已答对两关的新词；③ 全量清洗 OpenJLPT 6,741 条过时「英文义待中文校订」文案、6,234 条「英文原句：」前缀与 304 处 #数字 乱码振假名，搜索「英文」不再误抓数千条占位条目。",
   "android": {
-    "version": "4.2.5",
-    "build": 425,
-    "size": "49.8 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.5/KOTO-4.2.5.apk",
+    "version": "4.2.6",
+    "build": 426,
+    "size": "49.6 MB",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.6/KOTO-4.2.6.apk",
     "page": "https://achange-e.github.io/koto/"
   },
   "windows": {
-    "version": "4.2.5",
-    "build": 425,
-    "size": "49.9 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.5/KOTO-4.2.5.exe",
+    "version": "4.2.6",
+    "build": 426,
+    "size": "49.7 MB",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.6/KOTO-4.2.6.exe",
     "page": "https://achange-e.github.io/koto/"
   }
 }
