@@ -2321,6 +2321,19 @@
 
     $('#grammarMount').innerHTML = `
       <div class="grammar-page">
+        <aside class="card grammar-beta-notice" role="note" aria-label="语法模块实验性提示">
+          <div class="grammar-beta-main">
+            <div class="grammar-beta-head">
+              <span class="grammar-beta-badge">BETA</span>
+              <strong>语法速览 · 实验性模块（仅供参考）</strong>
+            </div>
+            <p class="grammar-beta-desc">当前 KOTO 主打<b>声音与假名背词</b>；语法课程仍在早期整理阶段，条目偏精简，部分例句与变形特例可能存在疏漏。零基础系统学语法建议配合《标准日本语》《大家的日本语》等教材与网课，待后续逐课人工核校后再全面扩充。</p>
+          </div>
+          <div class="grammar-beta-actions">
+            <button type="button" class="button grammar-beta-link" data-view="vocab">先去背单词 →</button>
+          </div>
+        </aside>
+
         <div class="stage-switcher">
           <button class="stage-tab ${activeStage === 'stage1' ? 'active' : ''}" data-gstage="stage1">
             <span class="tab-code">STAGE I · 松绿</span>
@@ -2338,7 +2351,7 @@
 
         ${nextLesson ? `
           <article class="card hero-card ${activeStage === 'stage2' ? 'indigo' : ''}">
-            <span class="hero-kicker">推荐下一节语法课 · ${esc(nextLesson.level)}</span>
+            <span class="hero-kicker">推荐下一节语法课 · ${esc(nextLesson.level)} <span class="grammar-beta-chip">BETA</span></span>
             <h2>${esc(nextLesson.title)}</h2>
             <p>${esc(nextLesson.subtitle)}</p>
             <div class="hero-meta">
@@ -3645,6 +3658,10 @@
     const lec = lesson.lecture || {};
     return `
       <article class="card lecture">
+        <div class="lecture-beta-note" role="note">
+          <span class="grammar-beta-chip">BETA</span>
+          <span>实验性速览笔记，可能省略部分变形特例，零基础建议对照《标日》等系统教材学习。</span>
+        </div>
         <span class="eyebrow">语法白话精讲</span>
         <h2>${esc(lec.coreIdea || '')}</h2>
         <div class="analog-box"><b>英语 / 中文类比</b><p>${esc(lec.englishAnalog || '')}</p></div>
@@ -6472,8 +6489,8 @@
   }
 
   // ---- 联网检查客户端更新（离线静默跳过，不收集任何数据） ----
-  const APP_VERSION = '4.2.6';
-  const APP_BUILD = 426;
+  const APP_VERSION = '4.2.7';
+  const APP_BUILD = 427;
   const UPDATE_MANIFEST_URL = 'https://achange-e.github.io/koto/version.json';
   const UPDATE_DISMISS_KEY = 'koto_dismissed_update_build';
   let updateChecking = false;

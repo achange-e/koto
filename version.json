@@ -1,20 +1,20 @@
 {
-  "version": "4.2.6",
-  "build": 426,
-  "released": "2026-12-31",
-  "notes": "响应社区两条核心反馈并根治重复背词：① 修复 OpenJLPT N4/N3 卡片分子仅计本级、分母却按累计计算导致永远卡死在 51%/58%（如 567/1122）的问题，统一分子分母口径并剔除已斩词；② 彻底根治 4 条重复背词通道——N5–N1 全部接入自选新词量弹窗且严格只出未背新词，本级新词背完显式标为「已背完 ✓ · 随机温习模式」，通关「继续背下一组」留在当前等级/词块，中途退出自动保存已答对两关的新词；③ 全量清洗 OpenJLPT 6,741 条过时「英文义待中文校订」文案、6,234 条「英文原句：」前缀与 304 处 #数字 乱码振假名，搜索「英文」不再误抓数千条占位条目。",
+  "version": "4.2.7",
+  "build": 427,
+  "released": "2027-01-01",
+  "notes": "响应社区关于语法课易误导零基础学习者的反馈，明确产品主副线边界：① 侧边栏「语法考场」副标更新为 Beta·模考；② 语法页顶部新增和纸暖琥珀风格「BETA · 语法速览 · 实验性模块（仅供参考）」提示横幅，诚实说明当前 KOTO 主打声音与假名背词、语法课仍在早期整理阶段且可能存在疏漏与特例遗漏，建议零基础配合《标准日本语》《大家的日本语》等系统教材学习，并附「先去背单词 →」直达按钮；③ 推荐语法课卡片与单节「语法精讲」内页同步加入轻量 Beta 提醒，全面适配昼夜双主题与移动端窄屏。",
   "android": {
-    "version": "4.2.6",
-    "build": 426,
+    "version": "4.2.7",
+    "build": 427,
     "size": "49.6 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.6/KOTO-4.2.6.apk",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.7/KOTO-4.2.7.apk",
     "page": "https://achange-e.github.io/koto/"
   },
   "windows": {
-    "version": "4.2.6",
-    "build": 426,
+    "version": "4.2.7",
+    "build": 427,
     "size": "49.7 MB",
-    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.6/KOTO-4.2.6.exe",
+    "url": "https://gh-proxy.com/https://github.com/achange-e/koto/releases/download/v4.2.7/KOTO-4.2.7.exe",
     "page": "https://achange-e.github.io/koto/"
   }
 }

@@ -193,5 +193,9 @@ const MILESTONES = [
   ['4.2.6','2026.12.31',
     ['重複出題・進捗51%固定バグの根治と6,741件の旧英語プレースホルダ一掃','N4/N3カードで分子が単級・分母が累計となり567/1122(51%)で止まり既習語が繰り返し出題される不具合を根治。全級で未習語のみ出題する語数選択モーダル・完走後の明示的復習モード・途中離脱時の既習語自動保存を実装し、OpenJLPTに残存した6,741件の「英文義待中文校訂」・6,234件の「英文原句：」・304件の#番号ルビ異常を一括清掃しました。'],
     ['Eliminated duplicate-study loop, N4/N3 progress mismatch & 6,741 stale English placeholders','Fixed the numerator/denominator mismatch that trapped completed N4/N3 decks at 51%/58% (e.g., 567/1122) while silently re-serving learned words; unified fresh-only batch setup across N5–N1 with explicit post-completion review warnings, same-deck continuation, and automatic midway save on early exit; cleaned 6,741 stale “awaiting Chinese review” notices, 6,234 “英文原句：” prefixes, and 304 corrupt #ID ruby tags.'],
-    ['根治重复背词与 N4/N3 进度卡死 51% 缺陷，清零 6,741 条过时英文占位文案','彻底修复 OpenJLPT N4/N3 卡片分子计本级、分母计累计导致背完却永久卡死在 567/1122（51%）并静默反复推旧词的问题；全等级（N5–N1）统一走自选新词量弹窗且绝不掺旧词，背完显式标温习模式、通关继续留在当前词库、中途退出自动保存已答对两关的新词；全量清洗 6,741 条过时「英文义待中文校订」、6,234 条「英文原句：」前缀与 304 处 #数字 乱码振假名。']]
+    ['根治重复背词与 N4/N3 进度卡死 51% 缺陷，清零 6,741 条过时英文占位文案','彻底修复 OpenJLPT N4/N3 卡片分子计本级、分母计累计导致背完却永久卡死在 567/1122（51%）并静默反复推旧词的问题；全等级（N5–N1）统一走自选新词量弹窗且绝不掺旧词，背完显式标温习模式、通关继续留在当前词库、中途退出自动保存已答对两关的新词；全量清洗 6,741 条过时「英文义待中文校订」、6,234 条「英文原句：」前缀与 304 处 #数字 乱码振假名。']],
+  ['4.2.7','2027.01.01',
+    ['文法モジュールへの Beta 明示と教材範囲の透明化','コミュニティから「文法課の細かな誤りや省略が初学者を誤導しやすい」との指摘を受け、サイドバー・文法トップ・推奨課・各課解説ページに実験的モジュール（Beta）の注記を明示。現在は音声と仮名による語彙習得を主軸とし、基礎文法は体系的教材との併用を案内する誠実な設計へ改めました。'],
+    ['Explicit Beta labeling for the grammar module','In response to community feedback warning that early abbreviated grammar lessons could mislead beginners, added clear Beta banners and in-lesson notes across the grammar hub, sidebar, and lecture views—clarifying that KOTO prioritizes phonetic vocabulary study and recommending systematic textbooks until human-verified grammar revisions are complete.'],
+    ['语法模块显式标注 Beta 提示，明确主副线学习边界','响应社区关于语法课存在精简疏漏、易误导零基础学习者的反馈，在侧边栏、语法页顶部、推荐课卡片与单课精讲内页全面加入暖琥珀色 Beta 实验性提示横幅与「先去背单词」直达入口，坦诚说明当前以声音与假名背词为主力，建议零基础配合系统教材与网课，待后续逐课人工核校后再扩充。']]
 ];
